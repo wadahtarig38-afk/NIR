@@ -1,0 +1,1087 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>المستشفى الافتراضي للأجهزة الطبية</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: شريط أجهزة أعلى الصفحة، رسم تفاعلي كبير على اليمين، لوحة الشرح ومختبر الحسابات على اليسار (تنزل تحت الرسم في الجوال) */
+:root{
+  --bg:#edf1f3; --panel:#ffffff; --fg:#13212a; --muted:#52677a; --line:#c3cfd8;
+  --accent:#c9460f; --accent-soft:#fbe3d6; --ok:#17794a; --ok-soft:#d9efe3; --bad:#b3261e; --bad-soft:#f8dedb; --note:#f3f6f8;
+  --c0:#e1e7eb; --c1:#cde2ee; --c2:#d8e8d0; --c3:#f1e2c1; --c4:#e7d4ea; --c5:#d2e6e1; --c6:#f1d3ca; --c7:#dadff2;
+  --font:"IBM Plex Sans Arabic",Tahoma,system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0d1418; --panel:#152027; --fg:#e6eef2; --muted:#9bb0bd; --line:#2d3e48;
+    --accent:#ff8a57; --accent-soft:#3b2518; --ok:#5fd199; --ok-soft:#173326; --bad:#ff8f86; --bad-soft:#401d1a; --note:#1b2a33;
+    --c0:#26333b; --c1:#1f3a4b; --c2:#28402a; --c3:#4a3d22; --c4:#3f2b45; --c5:#1f3f3a; --c6:#4a2a24; --c7:#2b3052;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0d1418; --panel:#152027; --fg:#e6eef2; --muted:#9bb0bd; --line:#2d3e48;
+  --accent:#ff8a57; --accent-soft:#3b2518; --ok:#5fd199; --ok-soft:#173326; --bad:#ff8f86; --bad-soft:#401d1a; --note:#1b2a33;
+  --c0:#26333b; --c1:#1f3a4b; --c2:#28402a; --c3:#4a3d22; --c4:#3f2b45; --c5:#1f3f3a; --c6:#4a2a24; --c7:#2b3052;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:15px;line-height:1.7;
+  padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.app{max-width:1180px;margin:0 auto}
+h1{font-size:clamp(1.5rem,4vw,2.1rem);line-height:1.25;margin:0 0 4px;font-weight:700;text-wrap:balance}
+.sub{color:var(--muted);margin:0 0 18px;max-width:70ch}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:14px;scrollbar-width:thin}
+.tab{flex:0 0 auto;font:inherit;font-weight:500;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer;text-align:center;line-height:1.35}
+.tab small{display:block;font-size:11px;color:var(--muted);font-weight:400}
+.tab[aria-selected="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-soft)}
+.tab:focus-visible,.btn:focus-visible,.chip:focus-visible,.opt:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.lab{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:860px){.lab{grid-template-columns:minmax(0,1fr)}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:center}
+.btn{font:inherit;font-weight:500;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 14px;cursor:pointer}
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+:root[data-theme="dark"] .btn[aria-pressed="true"]{color:#1a0d05}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn[aria-pressed="true"]{color:#1a0d05}}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px}
+svg{display:block;width:100%;height:auto;max-width:100%}
+.part{cursor:pointer;outline:none}
+.part .sh{stroke:var(--line);stroke-width:1.5;transition:stroke .15s}
+.part.c0 .sh{fill:var(--c0)} .part.c1 .sh{fill:var(--c1)} .part.c2 .sh{fill:var(--c2)} .part.c3 .sh{fill:var(--c3)}
+.part.c4 .sh{fill:var(--c4)} .part.c5 .sh{fill:var(--c5)} .part.c6 .sh{fill:var(--c6)} .part.c7 .sh{fill:var(--c7)}
+.part.dash .sh{stroke-dasharray:7 5;stroke:var(--muted);fill:none}
+.part:hover .sh{stroke:var(--accent)}
+.part:focus-visible .sh{stroke:var(--accent);stroke-width:3}
+.part.sel .sh{stroke:var(--accent);stroke-width:3.5}
+.part.ok .sh{stroke:var(--ok);stroke-width:4}
+.part.bad .sh{stroke:var(--bad);stroke-width:4}
+.lbl{fill:var(--fg);font-family:var(--font);font-weight:500;pointer-events:none}
+.quiz .lbl{opacity:0}
+.lk{fill:none;stroke:var(--muted);stroke-width:1.6}
+marker path{fill:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{font:inherit;font-size:13px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px 11px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.chip.sel{border-color:var(--accent);background:var(--accent-soft)}
+.sw{width:10px;height:10px;border-radius:50%;border:1px solid var(--line);display:inline-block;flex:0 0 auto}
+.sw.c0{background:var(--c0)}.sw.c1{background:var(--c1)}.sw.c2{background:var(--c2)}.sw.c3{background:var(--c3)}.sw.c4{background:var(--c4)}.sw.c5{background:var(--c5)}.sw.c6{background:var(--c6)}.sw.c7{background:var(--c7)}
+.side{display:flex;flex-direction:column;gap:16px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;min-width:0}
+.kicker{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center;margin-bottom:2px}
+.en{font-family:var(--mono);direction:ltr;unicode-bidi:isolate}
+.card h2{font-size:1.25rem;margin:0 0 6px;line-height:1.35;text-wrap:balance}
+.card h3{font-size:.8rem;margin:14px 0 2px;color:var(--muted);letter-spacing:.04em;font-weight:700}
+.card p{margin:0 0 6px}
+.card ul{margin:0 0 6px;padding-inline-start:20px}
+.card li{margin-bottom:2px}
+.hint{color:var(--muted);font-size:13px}
+.cap{background:var(--accent-soft);border-radius:6px;padding:6px 10px;font-weight:500;margin-bottom:8px!important}
+.note{background:var(--note);border:1px solid var(--line);border-radius:6px;padding:8px 12px;margin-top:12px;font-size:14px}
+.note b{margin-inline-end:6px}
+.eq{direction:ltr;text-align:left;font-family:var(--mono);font-size:12.5px;line-height:1.75;background:var(--note);border:1px solid var(--line);border-radius:6px;padding:8px 12px;overflow-x:auto;margin:4px 0 0!important;white-space:pre-wrap}
+.std{font-size:12.5px;color:var(--muted);margin-top:10px}
+.sim h2{font-size:1.1rem;margin-bottom:8px}
+details{border-top:1px solid var(--line);padding:8px 0}
+details:first-of-type{border-top:0}
+summary{cursor:pointer;font-weight:700;padding:2px 0}
+.sim label{display:flex;justify-content:space-between;gap:10px;font-weight:500;margin-top:10px;font-size:14px}
+.sim input[type=range]{width:100%;accent-color:var(--accent)}
+.sim select{width:100%;font:inherit;font-size:14px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 8px;margin-top:4px}
+.sim output,.val{font-family:var(--mono);direction:ltr;unicode-bidi:isolate}
+.rows{display:grid;grid-template-columns:1fr auto;gap:2px 12px;margin:10px 0 0;font-size:14px}
+.rows dt{color:var(--muted)} .rows dd{margin:0;font-weight:500;text-align:left}
+.bar-row{display:grid;grid-template-columns:7.5em 1fr 3em;gap:8px;align-items:center;font-size:13px;margin-top:6px}
+.track{display:block;height:10px;background:var(--note);border:1px solid var(--line);border-radius:5px;overflow:hidden;direction:ltr}
+.track i{display:block;height:100%;background:var(--accent)}
+.q{font-weight:500;margin-bottom:10px!important}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{font:inherit;text-align:right;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}
+.opt.right{border-color:var(--ok);background:var(--ok-soft)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.why{margin-top:10px;font-size:14px}
+.quizbox{font-size:1.05rem}
+.quizbox .tgt{color:var(--accent);font-weight:700}
+.foot{color:var(--muted);font-size:12.5px;margin-top:22px;max-width:90ch}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.part.bad{animation:shake .25s 2}
+@media (prefers-reduced-motion:reduce){.part.bad{animation:none}}
+</style>
+<style>body{margin:0}</style>
+<style>
+/* ===== 3D view (added) ===== */
+#stage3d{position:relative;padding:8px}
+#cv3d{height:clamp(300px,52vw,470px);border-radius:8px;overflow:hidden;touch-action:none;cursor:grab}
+#cv3d canvas{width:100%!important;height:100%!important;display:block}
+.bar3d{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.tip3d:empty{display:none}
+.tip3d{position:absolute;pointer-events:none;background:var(--fg);color:var(--bg);font-size:13px;padding:2px 9px;border-radius:6px;z-index:5;white-space:nowrap}
+</style>
+<style>
+/* ===== hospital home (added) ===== */
+.hosp-top{display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-bottom:14px}
+.cross{width:46px;height:46px;border-radius:10px;background:var(--bad);position:relative;flex:0 0 auto}
+.cross:before,.cross:after{content:"";position:absolute;background:#fff;border-radius:2px;left:50%;top:50%;transform:translate(-50%,-50%)}
+.cross:before{width:26px;height:8px}.cross:after{width:8px;height:26px}
+.srch{margin-inline-start:auto;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 12px;min-width:180px}
+.wing{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-bottom:18px;overflow:hidden}
+.wing-h{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:8px 16px;font-weight:700;background:var(--wc)}
+.wing-h small{font-weight:400;color:var(--muted)}
+.rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;padding:16px;background-image:linear-gradient(var(--note) 1px,transparent 1px),linear-gradient(90deg,var(--note) 1px,transparent 1px);background-size:32px 32px}
+.room{font:inherit;text-align:right;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:14px 14px 8px 8px;padding:0;cursor:pointer;overflow:hidden;display:flex;flex-direction:column}
+.room:hover,.room:focus-visible{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent);outline:none}
+.door{background:var(--wc);padding:6px 12px;display:flex;justify-content:space-between;font-size:12px;font-weight:700}
+.rb{padding:12px;display:flex;flex-direction:column;gap:4px}
+.rb b{font-size:1.05rem}
+.meta{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.enter{margin-top:6px;color:var(--accent);font-weight:700;font-size:14px}
+</style>
+<style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
+</head>
+<body>
+
+
+<div class="app" dir="rtl" lang="ar">
+  <div id="hosp">
+    <div class="hosp-top">
+      <span class="cross" aria-hidden="true"></span>
+      <div><h1 style="margin:0">المستشفى الافتراضي للأجهزة الطبية</h1><p class="sub" style="margin:0">مكتبة تفاعلية لطلاب البكالريوس: ادخل أي غرفة لتشوف الجهاز بمجسم ثلاثي الأبعاد.</p></div>
+      <input id="hs" class="srch" type="search" placeholder="ابحث عن جهاز…" aria-label="بحث عن جهاز">
+    </div>
+    <p class="note" style="margin:0 0 16px"><b>الاستقبال:</b>اختر القسم ثم ادخل الغرفة. جوّه الغرفة تقدر تدوّر الجهاز وتفككه وتجرّب الحسابات والأسئلة.</p>
+    <div id="wings"></div>
+  </div>
+  <div id="labView" hidden>
+  <button class="btn" id="backBtn" style="margin-bottom:12px">← العودة إلى المستشفى</button>
+  <h1>المعمل الافتراضي للأجهزة الطبية</h1>
+  <p class="sub">أجهزة الإشعاع غير المتأيّن، بمستوى البكالريوس (هندسة طبية، فيزياء طبية، تقنية أشعة). اضغط على أي جزء لتشوف وظيفتو ومبدأ عملو والعلاقات الرياضية، واستخدم مختبر الحسابات وأسئلة المراجعة.</p>
+  <div class="tabs" id="tabs" role="tablist" aria-label="الأجهزة"></div>
+  <div class="lab">
+    <div>
+      <div class="bar">
+        <button class="btn" id="v3Btn" aria-pressed="false">عرض 3D</button>
+        <button class="btn" id="flowBtn" aria-pressed="false">تتبّع المسار</button>
+        <button class="btn" id="quizBtn" aria-pressed="false">اختبار الأجزاء</button>
+        <button class="btn" id="mcqBtn" aria-pressed="false">أسئلة مراجعة</button>
+      </div>
+      <div class="stage" id="stage"></div>
+      <div class="stage" id="stage3d" hidden>
+        <div class="bar3d">
+          <button class="btn" id="exBtn" aria-pressed="false">تفكيك الأجزاء</button>
+          <button class="btn" id="cutBtn" aria-pressed="false">قطاع داخلي</button>
+          <button class="btn" id="rstBtn">إعادة الكاميرا</button>
+        </div>
+        <div id="cv3d"></div>
+        <div id="tip3d" class="tip3d" hidden></div>
+        <div id="lab3d" class="tip3d" style="right:14px;top:56px;font-weight:500"></div>
+        <p class="hint" style="margin:6px 0 0">اسحب للتدوير · العجلة أو إصبعان للتكبير · اضغط على أي جزء لشرحه</p>
+      </div>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div class="side">
+      <div class="card" id="info" aria-live="polite"></div>
+      <div class="card sim" id="sim" hidden></div>
+    </div>
+  </div>
+  </div>
+  <p class="foot">للأغراض التعليمية. القيم الرقمية تقريبية ونماذج الحساب مبسّطة (مثلًا لا تحتسب التروية الدموية أو انتشار الحرارة)، ولا تغني عن دليل الشركة المصنعة ولا عن النسخة السارية من المعايير. المراجع المقترحة: Bushberg et al., The Essential Physics of Medical Imaging · McRobbie et al., MRI from Picture to Proton · Hedrick et al., Ultrasound Physics and Instrumentation · Webster (ed.), Medical Instrumentation: Application and Design. المعايير: IEC 60601-1 وأجزاؤها الخاصة -2-33 (MRI)، -2-37 (السونار)، -2-22 مع IEC 60825-1 (الليزر)، -2-3 (الموجات القصيرة)، -2-2 (الجراحة بالتردد العالي)، -2-57 (مصادر الضوء)، -2-10 (محفزات الأعصاب والعضلات).</p>
+</div>
+
+<script>
+/* ===================== helpers & constants ===================== */
+const $=s=>document.querySelector(s);
+const n=(x,d=1)=>Number(x).toFixed(d);
+const big=x=>x>=1e4?x.toExponential(1):(x<10?x.toFixed(2):x.toFixed(0));
+const MAT=[['هواء',0.0004],['دهون',1.34],['ماء',1.48],['دم',1.61],['كبد',1.65],['عضلة',1.70],['عظم قشري',7.8],['PZT (سيراميك)',33]];
+const TIS=[['مادة بيضاء',600,80,.70],['مادة رمادية',900,100,.80],['السائل المخي الشوكي',4000,2000,1],['دهون',260,80,.90]];
+const WL=[['CO₂',10600,'الماء، امتصاص سطحي شديد (تبخير/قطع)'],['Er:YAG',2940,'ذروة امتصاص الماء (تقشير دقيق)'],['Nd:YAG',1064,'اختراق أعمق: هيموجلوبين وميلانين وماء بدرجة أقل'],['ديود 810 نانومتر',810,'هيموجلوبين وميلانين'],['KTP (Nd:YAG مضاعف)',532,'الهيموجلوبين (الآفات الوعائية)'],['Alexandrite',755,'الميلانين (إزالة الشعر والوشم)'],['He-Ne',633,'علاج ضوئي منخفض المستوى (LLLT)']];
+const FQ=[['27.12 ميغاهرتز (موجات قصيرة)',27.12],['433.92 ميغاهرتز (ISM)',433.92],['915 ميغاهرتز (ISM)',915],['2450 ميغاهرتز (ميكروويف)',2450]];
+const depthY=d=>232+(d-1)/24*118;
+
+/* ===================== data ===================== */
+const DEV={
+/* ============ MRI ============ */
+mri:{
+  name:'الرنين المغناطيسي (MRI)', en:'Magnetic Resonance Imaging', short:'MRI', lvl:'تفصيل كامل',
+  tag:'مجال ثابت B0 + نبضات RF بتردد لارمور',
+  principle:'تُوضع بروتونات الهيدروجين (¹H) في مجال مغناطيسي ثابت B0 فتتكوّن مغنطة طولية صافية. نبضة RF بتردد لارمور تقلب هذه المغنطة إلى المستوى المستعرض، وعند انتهائها تُستعاد المغنطة الطولية بثابت زمني T1 ويتلاشى الاتساق المستعرض بثابت T2، فتُستحث إشارة في ملف الاستقبال. تدرجات المجال (Gx, Gy, Gz) تُرمّز المكان، وتحويل فورييه يعيد بناء الصورة من فراغ k.',
+  obj:['تسمّي مكوّنات منظومة MRI وتشرح وظيفة كل منها.','تفسّر نشأة الإشارة وتحسب تردد لارمور وسُمك الشريحة.','تربط معلمات TR وTE بالتباين الوزني T1 وT2 وPD.','تعدّد مخاطر الأمان: B0 وdB/dt وSAR والضوضاء الصوتية.'],
+  std:'المعيار: IEC 60601-2-33 · إرشادات ICNIRP',
+  parts:[
+   {id:'cage',n:'قفص فاراداي (غرفة الحماية)',en:'RF shield (Faraday cage)',l:'قفص فاراداي',c:0,cls:'dash',x:15,y:20,w:340,h:340,rx:10,lx:24,ly:37,anchor:'start',fs:12,
+    fn:'عزل كهرومغناطيسي لغرفة الفحص.',
+    how:'صفائح أو شبكة نحاسية أو ألومنيوم مؤرَّضة تحيط بالغرفة. إشارة MR تكون بمستوى ميكروفولت، فأي موجات خارجية في نطاق 10 إلى 130 ميغاهرتز تدخل كضوضاء وتشوّه الصورة. القفص يخمّدها بعشرات الديسيبلات، ويمنع خروج نبضات الجهاز. هذا يختلف عن التدريع المغناطيسي بالحديد (Magnetic shielding) الذي يحدّ من المجال الشارد (fringe field).',
+    tip:'تظهر الثغرات في القفص أو الباب غير المحكَم كخطوط أو نقاط في الصورة (zipper artifact).',tipLabel:'عطل شائع'},
+   {id:'mag',n:'المغناطيس الرئيسي',en:'Main magnet (B0), superconducting',l:'المغناطيس + الهيليوم',c:1,cx:185,cy:190,r:160,lx:185,ly:46,fs:12,
+    fn:'يولّد المجال الثابت B0 القوي والمتجانس (1.5 أو 3 تسلا سريريًا).',
+    how:'ملف لولبي (solenoid) من سلك فائق التوصيل NbTi مغمور في هيليوم سائل عند 4.2 كلفن (≈ −269 °م). بعد رفع التيار يعمل في النمط المستمر (persistent mode) بدون مصدر طاقة. التجانس المطلوب بضعة أجزاء في المليون (ppm) داخل حجم كروي (DSV) قطره 40 إلى 50 سم. بروتونات ¹H تصطف مع المجال بفارق صغير جدًا بين مستويي الطاقة.',
+    eq:'f0 = γ̄ · B0 ,  γ̄(¹H) = 42.58 MHz/T\nπ(polarization) ≈ γħB0 / (2kT) ≈ 3.3 ppm لكل تسلا عند 310 K\nM0 ∝ ρ · B0 / T',
+    tip:'المجال دائم التشغيل. أي جسم حديدي يتعرض لقوة جذب تزداد بشدة قرب الفتحة (projectile effect). خط 0.5 mT (5 غاوس) يحدد المنطقة المحظورة على حاملي منظمات القلب. 1 T = 10,000 G.',tipLabel:'أمان'},
+   {id:'shim',n:'ملفات الشيم',en:'Shim coils',l:'ملفات الـShim',c:2,cx:185,cy:190,r:128,lx:185,ly:75,fs:12,
+    fn:'تصحيح عدم تجانس B0.',
+    how:'شيم سلبي (passive): صفائح حديد تُرتَّب عند التركيب. شيم فعّال (active): ملفات إضافية تُغذّى بتيارات تصحّح الحدود من الرتب العليا (توافقيات كروية). يُعاد شيم موضعي لكل مريض لأن جسمه يشوّه المجال (تأثير الحساسية المغناطيسية).',
+    eq:'ΔB(r) = B(r) − B0\nالتجانس (ppm) = ΔB / B0 × 10⁶',
+    tip:'عدم التجانس يسبب تشوهات هندسية وفشل إخماد الدهون (fat suppression) وتلطخ الصورة في تسلسلات EPI.',tipLabel:'أثره'},
+   {id:'grad',n:'ملفات التدرج',en:'Gradient coils (Gx, Gy, Gz)',l:'ملفات الجريدينت',c:3,cx:185,cy:190,r:104,lx:185,ly:97,fs:11,
+    fn:'تغيير B0 خطيًا مع المكان لترميز الموقع.',
+    how:'Gz من زوج ماكسويل (Maxwell pair) وGx وGy من ملفات سرجية (Golay). قدرة نموذجية 20 إلى 80 mT/m ومعدل تغيّر (slew rate) 100 إلى 200 T/m/s. تُشغَّل بنبضات سريعة داخل B0 فتتعرض الملفات لقوة لورنتز وتهتز، وهذا مصدر الضجيج. استخدامات: اختيار الشريحة، ترميز التردد (قراءة)، ترميز الطور.',
+    eq:'ω(x) = γ (B0 + Gx · x)\nسُمك الشريحة Δz = BW / (γ̄ · Gz)\nΔf عبر FOV = γ̄ · G · FOV',
+    tip:'التغير السريع في المجال (dB/dt) قد يحفّز الأعصاب (PNS) ويحدّه المعيار. ضجيج قد يتجاوز 100 dB(A) فيلزم حماية للأذن.',tipLabel:'أمان'},
+   {id:'rf',n:'ملفات الراديو RF',en:'RF coils (transmit / receive)',l:'ملف RF',c:4,cx:185,cy:190,r:82,lx:185,ly:119,fs:11,
+    fn:'إرسال B1 واستقبال إشارة MR.',
+    how:'ملف الجسم (birdcage) يرسل نبضات بتردد لارمور، ويولّد B1 عموديًا على B0. تُستخدم ملفات استقبال سطحية ومصفوفات (phased arrays) لرفع نسبة الإشارة إلى الضوضاء (SNR) لأنها قريبة من الجزء. زاوية القلب تتناسب مع شدة B1 ومدة النبضة.',
+    eq:'f0 = 42.58 × B0 (MHz) → 63.9 MHz عند 1.5 T ، 127.7 MHz عند 3 T\nα = γ · B1 · τ\nSAR ∝ B0² · α²',
+    tip:'جزء من طاقة RF يتحول إلى حرارة في الجسم. معدل الامتصاص النوعي (SAR) للجسم كله في النمط العادي يحدّه المعيار بحوالي 2 W/kg.',tipLabel:'أمان'},
+   {id:'bore',n:'فتحة المريض ومركز المجال',en:'Bore / isocenter',l:'فتحة\nالمريض',c:5,cx:185,cy:190,r:60,lx:185,ly:168,fs:12,
+    fn:'حيّز الفحص، قطره حوالي 60 إلى 70 سم.',
+    how:'مركز الفتحة (isocenter) أكثر مناطق المجال تجانسًا وخطية في التدرجات. يُوضع الجزء المصوَّر في المركز لتقليل التشوه. الفتحات الأوسع (70 سم) تخفّف الرهاب من الأماكن المغلقة لكنها تتطلب مغناطيسًا أضخم.',
+    tip:'تأكد من وجود زر نداء وسماعات حماية وتهوية.',tipLabel:'عملي'},
+   {id:'table',n:'طاولة المريض',en:'Patient table',l:'طاولة المريض',c:6,x:138,y:212,w:94,h:10,rx:3,lx:185,ly:238,fs:11,
+    fn:'نقل المريض إلى المركز بدقة.',
+    how:'محرّك يضع المنطقة المطلوبة عند isocenter بدقة مليمترية، ومصنوعة من مواد غير مغناطيسية. بعض الأنظمة تسمح بطاولة منفصلة تُنقل خارج غرفة الفحص.',
+    tip:'استخدم نقالات ومعدات مخصصة غير مغناطيسية (MR Safe/MR Conditional).',tipLabel:'أمان'},
+   {id:'cool',n:'نظام التبريد',en:'Cryogenic system (cold head + compressor)',l:'نظام التبريد\nكولد هيد + كمبريسور',c:1,x:385,y:40,w:200,h:90,lx:485,ly:85,fs:13,
+    fn:'يحافظ على 4.2 كلفن حول الملفات.',
+    how:'الكولد هيد (دورة غيفورد-ماكماهون أو GM) يعيد تكثيف الهيليوم المتبخر، والكمبريسور يغذيه ويبرَّد بماء من مبرّد (chiller). الأنظمة الحديثة شبه مغلقة (zero boil-off). عند فقدان التبريد يتبخر الهيليوم ببطء، ولو فقد الملف توصيله الفائق يحدث كوينش (quench).',
+    eq:'R_فائقالتوصيل = 0 عند T < T_c  (NbTi: T_c ≈ 9 K)',
+    tip:'كوينش: ارتفاع مفاجئ للمقاومة يحوّل طاقة المجال المخزونة إلى حرارة ويتبخر الهيليوم عبر أنبوب التنفيس. خطر الاختناق وقضمة الصقيع، والمجال يزول خلال دقائق. لا يُفعَّل يدويًا إلا لخطر على الحياة.',tipLabel:'طوارئ'},
+   {id:'pc',n:'وحدة التحكم وإعادة البناء',en:'Console & reconstruction (k-space, FFT)',l:'الكمبيوتر\nوتسلسل النبضات',c:7,x:385,y:250,w:200,h:90,lx:485,ly:295,fs:13,
+    fn:'تنفيذ تسلسل النبضات وبناء الصورة.',
+    how:'يجدول نبضات RF والتدرجات والاستقبال بدقة ميكروثانية. تُخزَّن البيانات في فراغ k (k-space) حيث المركز يحمل التباين والأطراف تحمل التفاصيل، ثم يُجرى تحويل فورييه ثنائي الأبعاد. تسلسلات شائعة: Spin Echo وGradient Echo وInversion Recovery (FLAIR وSTIR) وEPI (DWI).',
+    eq:'S(kx,ky) = ∬ ρ(x,y) e^(−i2π(kx·x + ky·y)) dx dy\nS(SE) ∝ PD · (1 − e^(−TR/T1)) · e^(−TE/T2)\nزمن المسح = TR × Ny × NEX',
+    tip:'تقصير TR أو زيادة التسارع (parallel imaging) يقلل زمن المسح لكن يخفض SNR.',tipLabel:'مقايضة'}
+  ],
+  links:[[[385,295],[360,295]],[[385,85],[360,85]]],
+  flow:[
+   {id:'mag',s:'1) B0 يصفّ البروتونات ويكوّن المغنطة الطولية M0.'},
+   {id:'shim',s:'2) الشيم يجعل B0 متجانسًا (ppm).'},
+   {id:'rf',s:'3) نبضة RF بتردد لارمور تقلب المغنطة (زاوية α).'},
+   {id:'grad',s:'4) التدرجات ترمّز المكان: شريحة، تردد، طور.'},
+   {id:'rf',s:'5) ملف الاستقبال يلتقط FID أو الصدى (echo).'},
+   {id:'pc',s:'6) تُملأ k-space وتُعاد الصورة بتحويل فورييه.'}
+  ],
+  sims:[
+   {t:'تردد لارمور والاستقطاب',hint:'غيّر B0 وراقب التردد المطلوب من ملف RF.',
+    inp:[{k:'B',l:'المجال B0',min:.2,max:7,step:.1,v:1.5,u:'T'}],
+    out:[{l:'تردد لارمور f0',f:v=>n(42.577*v.B,2),u:'MHz'},{l:'نسبة إلى مجال الأرض (≈ 50 µT)',f:v=>Math.round(v.B/5e-5).toLocaleString('en'),u:'×'},{l:'الاستقطاب الصافي (310 K)',f:v=>n(3.3*v.B,1),u:'ppm'},{l:'SAR نسبةً إلى 1.5 T (∝ B0²)',f:v=>n((v.B/1.5)**2,2),u:'×'}],
+    eq:'f0 = γ̄ · B0   |   P ≈ γħB0/(2kT)   |   SAR ∝ B0²'},
+   {t:'التباين الوزني T1 / T2',hint:'اختر TR وTE وراقب إشارة الأنسجة. القيم تقريبية عند 1.5 T للتعليم.',
+    inp:[{k:'TR',l:'زمن التكرار TR',min:100,max:6000,step:50,v:500,u:'ms'},{k:'TE',l:'زمن الصدى TE',min:5,max:200,step:5,v:20,u:'ms'}],
+    out:[{l:'نوع الوزن',f:v=>(v.TR<=800&&v.TE<=30)?'T1-weighted':(v.TR>=2000&&v.TE>=80)?'T2-weighted':(v.TR>=2000&&v.TE<=30)?'PD-weighted':'مختلط',u:''}],
+    bars:v=>TIS.map(t=>[t[0],t[3]*(1-Math.exp(-v.TR/t[1]))*Math.exp(-v.TE/t[2])]),
+    eq:'S = PD · (1 − e^(−TR/T1)) · e^(−TE/T2)   (Spin Echo)\nT1w: TR قصير + TE قصير | T2w: TR طويل + TE طويل | PD: TR طويل + TE قصير'},
+   {t:'سُمك الشريحة وعرض النطاق',hint:'نبضة RF انتقائية بعرض نطاق BW مع تدرج Gz تحدد الشريحة.',
+    inp:[{k:'BW',l:'عرض نطاق النبضة BW',min:.5,max:5,step:.1,v:1,u:'kHz'},{k:'G',l:'تدرج الشريحة Gz',min:1,max:40,step:1,v:10,u:'mT/m'},{k:'FOV',l:'مجال الرؤية FOV',min:10,max:50,step:1,v:25,u:'cm'}],
+    out:[{l:'سُمك الشريحة Δz',f:v=>n(1000*v.BW/(42.577*v.G),2),u:'mm'},{l:'فرق التردد عبر FOV',f:v=>n(42.577*v.G*v.FOV/100,1),u:'kHz'}],
+    eq:'Δz = BW / (γ̄ · Gz)   |   Δf = γ̄ · G · FOV\nزيادة Gz أو تقليل BW تعطي شريحة أرق'}
+  ],
+  mcq:[
+   {q:'ما تردد لارمور التقريبي للهيدروجين عند 3 تسلا؟',o:['63.9 MHz','127.7 MHz','42.58 MHz','298 MHz'],a:1,why:'f0 = 42.58 × 3 ≈ 127.7 MHz.'},
+   {q:'أي مكوّن يحدد مكان الإشارة بتغيير B0 خطيًا مع المسافة؟',o:['ملفات الشيم','ملفات التدرج','المغناطيس فائق التوصيل','قفص فاراداي'],a:1,why:'ملفات التدرج تجعل التردد دالة للموضع: ω(x) = γ(B0 + Gx·x).'},
+  {q:'أي ثابت زمني يصف عودة المغنطة الطولية إلى M0؟',o:['T1','T2','T2*','TE'],a:0,why:'T1 هو زمن الاسترخاء الطولي (spin-lattice)، أما T2 فيصف فقدان الاتساق المستعرض.'},
+   {q:'عند الانتقال من 1.5 T إلى 3 T مع نفس زاوية القلب، كيف يتغير SAR تقريبًا؟',o:['لا يتغير','يتضاعف مرتين','يزيد ≈ 4 مرات','يقل للنصف'],a:2,why:'SAR ∝ B0²، فيتضاعف المجال مرتين وSAR ×4.'},
+   {q:'أي معلمات تعطي صورة T1-weighted في Spin Echo؟',o:['TR قصير وTE قصير','TR طويل وTE طويل','TR طويل وTE قصير','TR قصير وTE طويل'],a:0,why:'TR القصير يحافظ على فرق T1، وTE القصير يقلل تأثير T2.'},
+   {q:'ما مصدر الضجيج العالي أثناء المسح؟',o:['مضخة الهيليوم','قوة لورنتز على ملفات التدرج','تسخين ملف RF','دوران الطاولة'],a:1,why:'تيارات التدرج المتغيرة داخل B0 تولّد قوى لورنتز تهز الملفات.'},
+   {q:'لماذا تُستخدم ملفات استقبال سطحية قريبة من الجزء؟',o:['لتقليل SAR فقط','لرفع SNR','لتغيير تردد لارمور','لزيادة B0'],a:1,why:'القرب من المصدر يزيد الإشارة الملتقطة وبالتالي SNR.'}
+  ],
+  sim_note:''
+},
+/* ============ ULTRASOUND ============ */
+us:{
+  name:'السونار (الألتراساوند)', en:'Diagnostic Ultrasound', short:'السونار', lvl:'تفصيل كامل',
+  tag:'موجات صوتية ميكانيكية 2 إلى 15 ميغاهرتز (ليست إشعاعًا كهرومغناطيسيًا)',
+  principle:'يرسل الترانسديوسر نبضة صوتية قصيرة ثم يستقبل أصداءها المنعكسة عند حدود تختلف فيها المعاوقة الصوتية Z. زمن الذهاب والعودة يحدد العمق، وسعة الصدى تحدد سطوع البكسل (B-mode). الإزاحة الترددية للأصداء من الدم المتحرك تعطي سرعة الجريان (Doppler).',
+  obj:['تشرح تركيب الترانسديوسر ودور كل طبقة.','تحسب العمق والدقة المحورية والتوهين ومعامل الانعكاس.','تفسّر دور الـTGC والـbeamformer ومحوّل المسح.','تطبّق مبدأ ALARA وتفهم MI وTI.'],
+  std:'المعيار: IEC 60601-2-37 · حدود الخرج MI وTI · مبدأ ALARA',
+  parts:[
+   {id:'cable',n:'الكابل',en:'Cable',l:'الكابل',c:0,x:100,y:14,w:70,h:36,rx:6,fs:13,
+    fn:'يصل الترانسديوسر بالجهاز.',
+    how:'يضم عشرات إلى مئات الأسلاك المحورية الدقيقة (سلك لكل عنصر) مع تدريع ضد التداخل. في الترانسديوسر ثنائي الأبعاد (matrix) تقل الأسلاك بمعالجة جزء من التشكيل داخل المسبار.',
+    tip:'كسر الأسلاك سبب شائع لخلل عناصر معينة (خطوط سوداء رأسية في الصورة).',tipLabel:'عطل شائع'},
+   {id:'backing',n:'الطبقة الخلفية',en:'Backing layer',l:'الطبقة الخلفية',c:1,x:60,y:50,w:150,h:76,rx:4,fs:14,
+    fn:'تخميد اهتزاز الكريستال وتقصير النبضة.',
+    how:'مركّب إيبوكسي مع مسحوق تنجستن بمعاوقة قريبة من PZT وتخميد عالٍ، فتمتص الطاقة المتجهة للخلف. النتيجة نبضة قصيرة (2 إلى 3 دورات) وعرض نطاق واسع (Q منخفض) لكن مع حساسية أقل.',
+    eq:'الدقة المحورية = SPL / 2 = nλ / 2\nQ = f0 / BW',
+    tip:'مقايضة: دقة محورية أفضل مقابل فقد جزء من الطاقة.',tipLabel:'مقايضة'},
+   {id:'pzt',n:'الكريستال البيزوكهربي',en:'Piezoelectric element (PZT)',l:'كريستال PZT',c:2,x:60,y:126,w:150,h:40,rx:4,fs:14,
+    fn:'التحويل بين الكهرباء والموجة الصوتية.',
+    how:'تأثير بيزوكهربي مباشر وعكسي في سيراميك PZT (زركونات تيتانات الرصاص). يعمل بالرنين عندما يساوي سمكه نصف الطول الموجي في المادة. المعاوقة عالية (≈ 30 Mrayl). في المصفوفات تُقطَّع إلى عناصر بتباعد ≈ λ/2 لتفادي فصوص الشبكة (grating lobes).',
+    eq:'سمك = λ_PZT / 2 = c_PZT / (2 f0)   ,  c_PZT ≈ 4000 m/s\nمثال: 3.5 MHz → ≈ 0.57 mm',
+    tip:'يفقد الكريستال استقطابه إذا سُخن فوق درجة كوري أو تعرض لصدمة.',tipLabel:'عطل شائع'},
+   {id:'match',n:'طبقة المطابقة',en:'Matching layer(s)',l:'طبقة المطابقة',c:3,x:60,y:166,w:150,h:22,rx:3,fs:12,
+    fn:'تقليل عدم تطابق المعاوقة بين PZT والجلد.',
+    how:'سمكها ربع الطول الموجي (λ/4) فتتراكب الموجات المنعكسة بطور مناسب. معاوقتها المثلى وسطٌ هندسي بين معاوقة PZT والنسيج. تُستخدم غالبًا طبقتان لتوسيع النطاق الترددي.',
+    eq:'Z_m = √(Z_PZT · Z_tissue) ≈ √(33 × 1.6) ≈ 7.3 Mrayl\nسمك = λ_m / 4',
+    tip:'الجل يزيل الهواء لأن انعكاس الهواء/الجلد ≈ 99.9% من الطاقة.',tipLabel:'لماذا الجل؟'},
+   {id:'lens',n:'العدسة الصوتية',en:'Acoustic lens',l:'العدسة',c:4,x:60,y:188,w:150,h:24,rx:8,fs:12,
+    fn:'تركيز الحزمة في بعد الارتفاع (elevation).',
+    how:'سيليكون (RTV) بسرعة صوت ≈ 1000 m/s أقل من الأنسجة، فيصبح شكلها المحدّب مجمِّعًا للحزمة. التركيز ثابت في بعد الارتفاع، أما في المستوى فيتم إلكترونيًا بالـbeamformer.',
+    tip:'الخدوش في العدسة تُدخل الجل وتتلف الترانسديوسر.',tipLabel:'فحص دوري'},
+   {id:'tissue',n:'الأنسجة (وسط الانتشار)',en:'Tissue (propagation medium)',l:'الأنسجة (الهدف)',c:5,x:30,y:222,w:210,h:140,rx:6,lx:135,ly:243,fs:13,
+    fn:'الوسط الذي ينتشر فيه الصوت وتنعكس منه الأصداء.',
+    how:'الانعكاس عند حدود تختلف فيها Z. التوهين يشمل الامتصاص والتشتت وهو يزداد مع التردد. العظم والهواء يعكسان معظم الطاقة فيتكوّن ظل صوتي خلفهما (acoustic shadow)، والأكياس الرائقة تعطي تعزيزًا خلفيًا (enhancement).',
+    eq:'c = f · λ   ,  c ≈ 1540 m/s\nZ = ρ · c   (Rayl)\nR = ((Z2 − Z1) / (Z2 + Z1))²\nα ≈ 0.5 dB/(cm·MHz)   ،   d = c·t / 2',
+    tip:'الصوت لا ينتشر في الفراغ، وهذا يميّزه عن الإشعاع الكهرومغناطيسي.',tipLabel:'ملاحظة'},
+   {id:'pulser',n:'المرسل',en:'Pulser (transmitter)',l:'المرسل\nPulser',c:6,x:450,y:20,w:130,h:46,rx:6,fs:13,
+    fn:'توليد نبضات الإثارة الكهربية.',
+    how:'يولّد نبضات بجهد عشرات إلى مئات الفولتات بتوقيت دقيق لكل عنصر. معدل تكرار النبضات (PRF) يحدد أقصى عمق دون التباس، ونسبة التشغيل (duty factor) صغيرة جدًا في التصوير (≈ 0.1% إلى 1%).',
+    eq:'أقصى عمق = c / (2 · PRF)\nDuty factor = مدة النبضة × PRF',
+    tip:'يخضع الخرج لحدود MI وTI. ALARA: As Low As Reasonably Achievable.',tipLabel:'أمان'},
+   {id:'tr',n:'مفتاح الإرسال والاستقبال',en:'T/R switch (diplexer)',l:'مفتاح T/R',c:7,x:290,y:20,w:130,h:46,rx:6,fs:13,
+    fn:'عزل المستقبل عن نبضة الإرسال.',
+    how:'نبضة الإرسال بمئات الفولتات بينما الأصداء بميكروفولتات (فرق يصل لـ 100+ dB). المفتاح يقيّد الجهد الداخل للمضخم الأولي ويوصل المسبار بالمرسل أو بالمستقبل.'},
+   {id:'tgc',n:'المستقبل والمكبّر',en:'Receiver: preamp, TGC, compression',l:'مكبّر TGC',c:3,x:290,y:100,w:130,h:46,rx:6,fs:13,
+    fn:'تضخيم الأصداء وتعويض التوهين بالعمق.',
+    how:'الأصداء الأعمق أضعف بسبب التوهين، فيزيد الكسب مع الزمن (TGC/DGC). ثم يُضغط المدى الديناميكي للأصداء (≈ 100 dB) إلى ≈ 30 إلى 40 dB للعرض.',
+    eq:'الكسب المعوَّض ≈ 2 · α · f · d (dB)\nمثال: 5 MHz عند 6 cm → 30 dB',
+    tip:'ضبط TGC خاطئ يعطي صورة ساطعة أو معتمة بحسب العمق.',tipLabel:'عملي'},
+   {id:'bf',n:'مشكّل الحزمة',en:'Beamformer',l:'Beamformer',c:2,x:450,y:100,w:130,h:46,rx:6,fs:13,
+    fn:'التركيز والتوجيه الإلكتروني.',
+    how:'تأخير زمني لكل عنصر (delay-and-sum) في الإرسال والاستقبال، مع تركيز ديناميكي وتوهين حواف (apodization) لتقليل الفصوص الجانبية. لا حاجة لحركة ميكانيكية.',
+    eq:'τi = (√(F² + xi²) − F) / c\nالدقة الجانبية ≈ λ · F / D',
+    tip:'التباعد بين العناصر الأكبر من λ/2 يسبب فصوص شبكة (grating lobes).',tipLabel:'تصميم'},
+   {id:'sc',n:'محوّل المسح ومعالجة الصورة',en:'Scan converter / image processing',l:'محوّل المسح',c:4,x:450,y:180,w:130,h:46,rx:6,fs:13,
+    fn:'تحويل الأصداء إلى صورة.',
+    how:'استخلاص الغلاف (envelope detection) ثم ضغط لوغاريتمي ثم تحويل لدرجات رمادية، مع استيفاء الهندسة (خطي، محدّب، قطاعي). معدل الإطارات يتحدد بعدد الخطوط وزمن العودة.',
+    eq:'معدل الإطارات FR = c / (2 · D · N_lines)\nمثال: D = 10 cm و128 خطًا → ≈ 60 Hz',
+    tip:'العمق الأكبر وعدد الخطوط الأكثر يخفضان معدل الإطارات.',tipLabel:'مقايضة'},
+   {id:'disp',n:'الشاشة وأنماط العرض',en:'Display & modes (A, B, M)',l:'الشاشة',c:5,x:290,y:180,w:130,h:46,rx:6,fs:13,
+    fn:'عرض الصورة والقياسات.',
+    how:'نمط A (السعة مقابل العمق)، نمط B (سطوع)، نمط M (الحركة مقابل الزمن، مفيد للقلب)، ثم الدوبلر الملوّن والطيفي. تتوافر قياسات المسافة والمساحة والحجم.'},
+   {id:'dop',n:'وحدة الدوبلر',en:'Doppler processing',l:'وحدة الدوبلر',c:6,x:290,y:260,w:290,h:46,rx:6,fs:14,
+    fn:'قياس السرعة من الإزاحة الترددية.',
+    how:'الأصداء من كريات الدم المتحركة تتغير ترددها بما يتناسب مع المركبة المحورية للسرعة. دوبلر موجي نبضي (PW) يحدد العمق لكنه يعاني من الالتفاف (aliasing) عند السرعات العالية، ودوبلر مستمر (CW) لا يحدد العمق.',
+    eq:'Δf = 2 · f0 · v · cosθ / c\nحد نيكويست: Δf_max = PRF / 2\nv_max = c · PRF / (4 · f0 · cosθ)',
+    tip:'عند θ = 90° يكون cosθ = 0 فلا يظهر الدوبلر. يفضَّل θ < 60°.',tipLabel:'عملي'}
+  ],
+  links:[[[450,43],[424,43]],[[290,43],[250,43],[250,146],[214,146]],[[355,66],[355,96]],[[420,123],[446,123]],[[515,146],[515,176]],[[450,203],[424,203]]],
+  flow:[
+   {id:'pulser',s:'1) المرسل يولّد نبضة كهربية قصيرة بتوقيت محسوب.'},
+   {id:'tr',s:'2) مفتاح T/R يوصلها للترانسديوسر ويحمي المستقبل.'},
+   {id:'pzt',s:'3) التأثير البيزوكهربي العكسي: كهرباء ← موجة صوتية.'},
+   {id:'match',s:'4) طبقة λ/4 تقلل عدم تطابق المعاوقة.'},
+   {id:'lens',s:'5) العدسة تركّز الحزمة في بعد الارتفاع.'},
+   {id:'tissue',s:'6) انتشار وتوهين وانعكاس عند حدود Z.'},
+   {id:'pzt',s:'7) التأثير المباشر: الأصداء ← إشارة كهربية.'},
+   {id:'tgc',s:'8) تضخيم وتعويض بالعمق وضغط المدى الديناميكي.'},
+   {id:'bf',s:'9) تجميع الإشارات بالتأخيرات الصحيحة (delay-and-sum).'},
+   {id:'sc',s:'10) كشف الغلاف وتحويل الهندسة إلى صورة.'},
+   {id:'disp',s:'11) العرض على الشاشة (B/M/Doppler).'}
+  ],
+  sims:[
+   {t:'العمق والزمن ومعدل الإطارات',hint:'اضغط «أرسل نبضة» لمشاهدة الذهاب والعودة في الرسم.',
+    inp:[{k:'d',l:'عمق الهدف',min:1,max:25,step:1,v:8,u:'cm'},{k:'N',l:'عدد خطوط المسح',min:32,max:512,step:32,v:128,u:''}],
+    out:[{l:'زمن الذهاب والعودة',f:v=>n(2*v.d/1540*1e4,1),u:'µs'},{l:'أقصى PRF بلا التباس',f:v=>n(1540/(2*v.d/100)/1000,1),u:'kHz'},{l:'معدل الإطارات',f:v=>n(1540/(2*v.d/100*v.N),0),u:'Hz'}],
+    btn:'أرسل نبضة',
+    eq:'t = 2d / c   |   PRF_max = c / (2d)   |   FR = c / (2 · d · N)'},
+   {t:'الدقة والتوهين واختيار التردد',hint:'ارفع التردد وشوف المقايضة بين الدقة والاختراق.',
+    inp:[{k:'f',l:'تردد الترانسديوسر',min:1,max:20,step:.5,v:3.5,u:'MHz'},{k:'nc',l:'عدد دورات النبضة',min:1,max:4,step:1,v:2,u:''},{k:'d',l:'العمق',min:1,max:25,step:1,v:8,u:'cm'}],
+    out:[{l:'الطول الموجي λ في النسيج',f:v=>n(1.54/v.f,2),u:'mm'},{l:'طول النبضة SPL = n·λ',f:v=>n(v.nc*1.54/v.f,2),u:'mm'},{l:'الدقة المحورية = SPL / 2',f:v=>n(v.nc*1.54/v.f/2,2),u:'mm'},{l:'سمك كريستال PZT ≈ c/(2f)',f:v=>n(2/v.f,2),u:'mm'},{l:'التوهين ذهابًا وإيابًا عند هذا العمق',f:v=>n(2*.5*v.f*v.d,1),u:'dB'},{l:'أقصى عمق لميزانية 60 dB (افتراضية)',f:v=>n(60/v.f,1),u:'cm'}],
+    eq:'λ = c / f   |   Axial res = nλ / 2   |   Atten = 2 · α · f · d (α = 0.5 dB/cm/MHz)'},
+   {t:'الانعكاس عند الحدود',hint:'اختر وسطين وشوف كم ينعكس من الشدة.',
+    sel:[{k:'a',l:'الوسط الأول Z1',opts:MAT.map(m=>m[0]),v:4},{k:'b',l:'الوسط الثاني Z2',opts:MAT.map(m=>m[0]),v:6}],
+    out:[{l:'Z1 / Z2',f:v=>MAT[v.a][1]+' / '+MAT[v.b][1],u:'Mrayl'},{l:'معامل انعكاس الشدة R',f:v=>n(100*Math.pow((MAT[v.b][1]-MAT[v.a][1])/(MAT[v.b][1]+MAT[v.a][1]),2),2),u:'%'},{l:'المنقول T = 1 − R',f:v=>n(100-100*Math.pow((MAT[v.b][1]-MAT[v.a][1])/(MAT[v.b][1]+MAT[v.a][1]),2),2),u:'%'},{l:'معاوقة مثلى لطبقة بينهما',f:v=>n(Math.sqrt(MAT[v.a][1]*MAT[v.b][1]),2),u:'Mrayl'}],
+    eq:'R = ((Z2 − Z1)/(Z2 + Z1))²   |   Z_m = √(Z1 · Z2)\nجرّب: كبد ← عظم، ثم هواء ← عضلة'},
+   {t:'الدوبلر',hint:'احسب الإزاحة الترددية لجريان دموي.',
+    inp:[{k:'f',l:'التردد f0',min:2,max:10,step:.5,v:5,u:'MHz'},{k:'v',l:'سرعة الدم',min:10,max:200,step:5,v:50,u:'cm/s'},{k:'th',l:'زاوية الدوبلر θ',min:0,max:89,step:1,v:60,u:'°'}],
+    out:[{l:'الإزاحة Δf',f:v=>n(2*v.f*1e6*(v.v/100)*Math.cos(v.th*Math.PI/180)/1540,0),u:'Hz'},{l:'أدنى PRF لتفادي الالتفاف',f:v=>n(2*2*v.f*1e6*(v.v/100)*Math.cos(v.th*Math.PI/180)/1540/1000,2),u:'kHz'}],
+    eq:'Δf = 2 · f0 · v · cosθ / c   |   PRF_min = 2 · Δf'}
+  ],
+  mcq:[
+   {q:'عودة الصدى بعد 130 µs تقابل عمقًا تقريبيًا؟',o:['5 cm','10 cm','15 cm','20 cm'],a:1,why:'d = c·t/2 = 1540 × 130×10⁻⁶ / 2 ≈ 0.1 m = 10 cm.'},
+   {q:'سمك كريستال PZT يساوي تقريبًا:',o:['λ','λ/2','λ/4','2λ'],a:1,why:'يعمل بالرنين الأساسي عندما يكون سمكه نصف الطول الموجي في المادة.'},
+   {q:'دور طبقة المطابقة (λ/4) هو:',o:['تضخيم الإشارة الكهربية','تقليل عدم تطابق المعاوقة','تركيز الحزمة','تبريد الكريستال'],a:1,why:'تخفض الانعكاس عند السطح فتدخل طاقة أكبر في الجسم.'},
+   {q:'أي تغيير يحسّن الدقة المحورية؟',o:['خفض التردد','نبضة أقصر (تخميد أكبر) وتردد أعلى','زيادة العمق','زيادة PRF'],a:1,why:'الدقة المحورية = SPL/2، وتقل بتقصير النبضة وزيادة التردد (λ أصغر).'},
+   {q:'معامل انعكاس الشدة عند حد الهواء/النسيج الرخو يقارب:',o:['1%','10%','50%','99.9%'],a:3,why:'Z الهواء ≈ 0.0004 مقابل ≈ 1.6 Mrayl للنسيج، فينعكس تقريبًا كل شيء.'},
+   {q:'ما سبب الظل الصوتي خلف الحصاة أو العظم؟',o:['تعزيز خلفي','انعكاس وامتصاص شبه كاملين للطاقة','زيادة TGC','تقليل PRF'],a:1,why:'لا تصل طاقة كافية إلى ما خلفهما فيظهر الظل.'},
+   {q:'عند أي زاوية دوبلر لا يظهر الجريان رغم وجوده؟',o:['0°','30°','60°','90°'],a:3,why:'cos 90° = 0 فتنعدم الإزاحة Δf.'},
+   {q:'عند PRF = 5 kHz يكون أقصى عمق دون التباس تقريبًا:',o:['7.7 cm','15.4 cm','30.8 cm','3.1 cm'],a:1,why:'c/(2·PRF) = 1540/(2×5000) = 0.154 m.'}
+  ]
+},
+/* ============ LASER ============ */
+laser:{
+  name:'الليزر الطبي', en:'Medical Laser', short:'الليزر', lvl:'مبسّط',
+  tag:'ضوء متماسك من 200 نانومتر إلى 10.6 ميكرومتر',
+  principle:'Light Amplification by Stimulated Emission of Radiation. يثير مصدر الضخ ذرات الوسط الفعّال فيحدث انعكاس التعداد، ثم يتضاعف الضوء بالانبعاث المحفّز بين مرآتين في رنان، ويخرج شعاع متوازي أحادي اللون ومتماسك من المرآة شبه الشفافة. التأثير الحيوي يعتمد على الطول الموجي وكثافة الطاقة ومدة التعرض (ضوئي كيميائي، حراري، ميكانيكي).',
+  obj:['تشرح الانبعاث المحفّز وانعكاس التعداد وشرط العتبة.','تربط الطول الموجي بالمادة الماصة (كروموفور).','تحسب كثافة الطاقة وطاقة التدفق (fluence).','تطبّق تصنيف الأمان للأشعة وحماية العين.'],
+  std:'المعيار: IEC 60601-2-22 · IEC 60825-1 (الفئات 1 إلى 4)',
+  parts:[
+   {id:'power',n:'مزود الطاقة',en:'Power supply & controller',l:'مزود الطاقة',c:6,x:20,y:150,w:110,h:60,
+    fn:'تغذية الضخ والتحكم.',how:'جهد عالٍ وتحكم بالقدرة والنبضة (مستمر CW أو نبضي)، وفيه قفل أمان (interlock) ومفتاح بمفتاح وزر طوارئ. الكفاءة الكلية الكهربائية-الضوئية منخفضة (من بضعة إلى عشرات بالمئة).',
+    tip:'يُحفظ مفتاح التشغيل مع المسؤول ويُفعَّل وضع الاستعداد (standby) أثناء تجهيز المريض.',tipLabel:'أمان'},
+   {id:'pump',n:'مصدر الضخ',en:'Pump source',l:'مصدر الضخ',c:3,x:160,y:150,w:110,h:60,
+    fn:'إثارة ذرات الوسط الفعّال.',how:'لمبة فلاش أو ديود ليزر أو تفريغ كهربي. الهدف انعكاس التعداد: عدد الذرات في المستوى العلوي أكبر من السفلي. أنظمة الأربعة مستويات (مثل Nd:YAG) أسهل في تحقيق الانعكاس من الثلاثة.',
+    eq:'انعكاس التعداد: N2 > N1\nالانبعاث المحفّز يعطي فوتونًا مطابقًا في الطور والاتجاه'},
+   {id:'bm',n:'المرآة الخلفية',en:'High reflector',l:'مرآة\nخلفية',c:0,x:300,y:110,w:28,h:140,fs:12,
+    fn:'تعكس الضوء كليًا.',how:'انعكاسية ≈ 100%، وتشكّل مع المرآة الخارجية الرنان (resonator) فتسمح بمرور الضوء عدة مرات في الوسط.',
+    eq:'شرط العتبة: R1 · R2 · e^(2(g − α)L) ≥ 1'},
+   {id:'medium',n:'الوسط الفعّال',en:'Gain medium',l:'الوسط\nالفعّال',c:2,x:332,y:140,w:100,h:80,
+    fn:'مكان الانبعاث المحفّز ويحدد الطول الموجي.',how:'غاز (CO₂ ‏10600 nm، He-Ne ‏633 nm)، أو بلورة (Nd:YAG ‏1064 nm، Er:YAG ‏2940 nm، Alexandrite ‏755 nm)، أو شبه موصل (ديود 810 إلى 980 nm). الطول الموجي يحدد الامتصاص النسيجي: الماء، الهيموجلوبين، الميلانين.',
+    eq:'E = h·c / λ = 1239.8 / λ(nm)  eV\nf = c / λ',
+    tip:'يحدد الطول الموجي عمق الاختراق (مثلًا CO₂ سطحي جدًا، وNd:YAG أعمق).',tipLabel:'تطبيق'},
+   {id:'om',n:'المرآة الخارجية',en:'Output coupler',l:'مرآة\nخارجية',c:1,x:436,y:110,w:28,h:140,fs:12,
+    fn:'تسمح بخروج جزء من الضوء.',how:'انعكاسية جزئية (النفاذية من 1 إلى 50% بحسب التصميم) فيخرج الشعاع المتماسك. اختيار النفاذية يوازن بين العتبة والقدرة الخارجة.'},
+   {id:'delivery',n:'نظام التوصيل',en:'Beam delivery',l:'ألياف /\nذراع مفصلي',c:4,x:490,y:150,w:90,h:60,fs:12,
+    fn:'نقل الشعاع إلى النسيج.',how:'ألياف السيليكا للأطوال من UV القريب حتى حوالي 2 µm. CO₂ يحتاج ذراعًا مفصليًا بمرايا أو دليل موجة أجوف، وEr:YAG يحتاج ألياف خاصة. في الطرف عدسة تركيز وقطعة يد (handpiece).',
+    tip:'تلف الألياف أو تلوث العدسة يسبب فقدًا وحرارة عند الطرف.',tipLabel:'صيانة'},
+   {id:'cool',n:'نظام التبريد',en:'Cooling',l:'نظام التبريد',c:7,x:160,y:260,w:110,h:50,
+    fn:'طرد الحرارة الزائدة.',how:'تتحول معظم الطاقة الكهربية إلى حرارة. التبريد بالماء المقطر أو الهواء. ارتفاع الحرارة يغيّر الطول الموجي وكفاءة الوسط ويضر بالبلورة.',
+    eq:'η = P_out / P_in'},
+   {id:'aim',n:'شعاع التصويب',en:'Aiming beam',l:'شعاع التصويب',c:5,x:310,y:36,w:150,h:46,
+    fn:'إظهار موضع الشعاع غير المرئي.',how:'ليزر مرئي ضعيف (أقل من 1 mW) يتماس مع مسار الشعاع الرئيسي لأن CO₂ والأشعة تحت الحمراء القريبة غير مرئية.',
+    tip:'نظارات الحماية لازم تطابق الطول الموجي وتكون بكثافة بصرية OD كافية. مفهوم NOHD (المسافة الاسمية للخطر على العين) يحدد مدى الخطر. الفئة 4 خطرة على العين والجلد وقد تشعل الحرائق.',tipLabel:'أمان'}
+  ],
+  links:[[[130,180],[156,180]],[[270,180],[296,180]],[[464,180],[486,180]],[[215,260],[215,214]],[[385,82],[385,136]]],
+  flow:[{id:'power',s:'1) مزود الطاقة يشغّل المنظومة.'},{id:'pump',s:'2) الضخ يحقق انعكاس التعداد.'},{id:'medium',s:'3) انبعاث محفّز يضاعف الفوتونات.'},{id:'bm',s:'4) المرآة الخلفية ترد الضوء داخل الرنان.'},{id:'om',s:'5) المرآة الخارجية تسمح بخروج جزء منه.'},{id:'delivery',s:'6) الشعاع يصل للقطعة اليدوية.'}],
+  sims:[
+   {t:'كثافة القدرة وطاقة التدفق',hint:'الأثر الحراري يتحدد بالقدرة والمساحة والزمن.',
+    inp:[{k:'P',l:'القدرة P',min:.1,max:100,step:.1,v:5,u:'W'},{k:'d',l:'قطر البقعة',min:.2,max:10,step:.1,v:2,u:'mm'},{k:'t',l:'مدة التعرض',min:.01,max:10,step:.01,v:1,u:'s'}],
+    out:[{l:'مساحة البقعة',f:v=>n(Math.PI*Math.pow(v.d/20,2),3),u:'cm²'},{l:'كثافة القدرة (irradiance)',f:v=>big(v.P/(Math.PI*Math.pow(v.d/20,2))),u:'W/cm²'},{l:'الطاقة E = P·t',f:v=>n(v.P*v.t,2),u:'J'},{l:'كثافة الطاقة (fluence)',f:v=>big(v.P*v.t/(Math.PI*Math.pow(v.d/20,2))),u:'J/cm²'}],
+    eq:'Irradiance = P / A   |   Fluence = P · t / A   |   A = π (d/2)²\nتصغير البقعة إلى النصف يضاعف الكثافة 4 مرات'},
+   {t:'الطول الموجي والفوتون',hint:'اختر الليزر وشوف الطاقة والهدف الماص.',
+    sel:[{k:'w',l:'نوع الليزر',opts:WL.map(x=>x[0]+' ('+x[1]+' nm)'),v:2}],
+    out:[{l:'طاقة الفوتون',f:v=>n(1239.84/WL[v.w][1],3),u:'eV'},{l:'التردد',f:v=>n(299792.458/WL[v.w][1],1),u:'THz'},{l:'الهدف الماص',f:v=>WL[v.w][2],u:''}],
+    eq:'E = hc/λ = 1239.84 / λ(nm) eV   |   f = c / λ'}
+  ],
+  mcq:[
+   {q:'ما الشرط اللازم لحدوث التضخيم الليزري؟',o:['N1 > N2','انعكاس التعداد N2 > N1','تبريد الوسط فقط','وجود مرآة واحدة'],a:1,why:'يلزم أن تكون الذرات المثارة أكثر من غير المثارة ليتغلب الانبعاث المحفّز على الامتصاص.'},
+   {q:'ليزر CO₂ (10600 nm) يعمل على سطح النسيج فقط تقريبًا لأن:',o:['طاقته الفوتونية عالية','الماء يمتصه بشدة','لا يتماسك','يعكسه الجلد'],a:1,why:'امتصاص الماء شديد عند 10.6 µm فيتبخر طبقة رقيقة.'},
+   {q:'إذا صُغّر قطر البقعة إلى النصف بنفس القدرة فإن كثافة القدرة:',o:['تتضاعف','تتضاعف 4 مرات','تنقص للنصف','لا تتغير'],a:1,why:'المساحة تتناسب مع مربع القطر، فتقل 4 مرات وتزداد الكثافة 4 مرات.'}
+  ]
+},
+/* ============ DIATHERMY ============ */
+dia:{
+  name:'الدايثيرمي (موجات قصيرة وميكروويف)', en:'Shortwave & Microwave Diathermy', short:'الدايثيرمي', lvl:'مبسّط',
+  tag:'27.12 ميغاهرتز (SWD) · 2450 ميغاهرتز (ميكروويف)',
+  principle:'يُستخدم مجال كهرومغناطيسي عالي التردد لتسخين الأنسجة العميقة. في الموجات القصيرة يولّد مذبذب تردد 27.12 ميغاهرتز (طول موجي 11.06 m) ويُطبَّق إما بملف (حثي) أو بلوحين (سعوي). في الميكروويف يولّد الماجنترون 2450 ميغاهرتز ويُنقل بدليل موجي ويُشعّ من هوائي.',
+  obj:['تفرّق بين التسخين الحثي والسعوي.','تفسّر دور دائرة الضبط والرنين.','تحسب الارتفاع الحراري المبسّط والطول الموجي.','تعدّد الموانع والاحتياطات.'],
+  std:'المعيار: IEC 60601-2-3 · نطاقات ISM',
+  parts:[
+   {id:'osc',n:'المذبذب',en:'Oscillator',l:'المذبذب\n27.12 MHz',c:6,x:20,y:150,w:120,h:60,
+    fn:'توليد التردد المحدد.',how:'دائرة رنين LC أو مثبّتة بكريستال عند 27.12 ± 0.6% MHz، وهو تردد ISM مخصص لتجنب التداخل مع الاتصالات. في الميكروويف يحل الماجنترون (magnetron) بتردد 2450 MHz.',
+    eq:'f0 = 1 / (2π√(LC))\nλ = c / f = 300 / 27.12 ≈ 11.06 m'},
+   {id:'amp',n:'مضخم القدرة',en:'Power amplifier',l:'مضخم القدرة',c:3,x:170,y:150,w:120,h:60,
+    fn:'رفع القدرة إلى مستوى علاجي.',how:'مضخم راديوي (ترانزستورات أو صمامات) يعطي عشرات إلى مئات الواط. في النمط النبضي (PSWD) تكون القدرة المتوسطة أقل بكثير من الذروة.',
+    eq:'P_avg = P_peak × duty cycle'},
+   {id:'tune',n:'دائرة الضبط',en:'Resonant tuning circuit',l:'دائرة الضبط',c:2,x:320,y:150,w:120,h:60,
+    fn:'مطابقة الجهاز مع حِمل المريض.',how:'جسم المريض والأقطاب يغيّران السعة والمعاوقة، فيجب ضبط مكثف متغير للحصول على الرنين وأقصى نقل للطاقة. مؤشر الرنين يبين الضبط.',
+    eq:'عند الرنين: X_L = X_C ، وتقل المعاوقة الكلية',
+    tip:'سوء الضبط يعني طاقة أقل في المريض وحرارة أعلى في الدائرة.',tipLabel:'عملي'},
+   {id:'elec',n:'الأقطاب',en:'Electrodes: inductive (coil) / capacitive (plates)',l:'الأقطاب\nملف / لوحين',c:4,x:470,y:150,w:110,h:60,
+    fn:'نقل المجال إلى الجزء المعالَج.',how:'حثي: ملف أو أسطوانة يولّد مجالًا مغناطيسيًا متغيرًا يحث تيارات دوامية (eddy currents) تسخّن الأنسجة الموصلة كالعضلات. سعوي: لوحان متقابلان يولّدان مجالًا كهربائيًا فتسخن الأنسجة ذات المقاومة الأعلى كالدهون أكثر.',
+    eq:'q = σ · E²  (تسخين جول لكل حجم)',
+    tip:'يلزم فراغ هوائي أو تباعد مناسب بين الأقطاب والجلد وتجنب تلامس الكابلات.',tipLabel:'عملي'},
+   {id:'ctrl',n:'المؤقت وتحكم الشدة',en:'Timer / intensity control',l:'المؤقت وتحكم الشدة',c:7,x:170,y:50,w:270,h:50,
+    fn:'ضبط الجرعة.',how:'يحدد مدة الجلسة (غالبًا 10 إلى 20 دقيقة) والشدة بحسب إحساس الدفء المريح (لا حرارة مؤلمة). بعض الأجهزة تتيح نمطًا نبضيًا غير حراري (athermal).'},
+   {id:'pt',n:'الجزء المعالَج',en:'Patient / load',l:'جسم المريض',c:5,x:470,y:270,w:110,h:50,
+    fn:'الحمل الممتص للطاقة.',how:'ارتفاع الحرارة يتحدد بالقدرة الممتصة والكتلة والزمن، وتخفّفه التروية الدموية والتوصيل الحراري. الارتفاع المقصود 3 إلى 4 °م تقريبًا في العلاج العميق.',
+    eq:'ΔT = P · t / (m · c)   (c_muscle ≈ 3.6 kJ/kg·K)\nبدون احتساب تروية الدم، لذا القيمة تقديرية عليا',
+    tip:'موانع: معادن وزراعات معدنية بالمنطقة، منظم القلب، الحمل، الأورام، ضعف الإحساس أو التروية، الضمادات المبللة.',tipLabel:'موانع الاستخدام'}
+  ],
+  links:[[[140,180],[166,180]],[[290,180],[316,180]],[[440,180],[466,180]],[[525,210],[525,266]],[[305,100],[305,146]]],
+  flow:[{id:'osc',s:'1) المذبذب يولّد 27.12 ميغاهرتز.'},{id:'amp',s:'2) المضخم يرفع القدرة.'},{id:'tune',s:'3) دائرة الضبط تحقق الرنين مع حِمل المريض.'},{id:'elec',s:'4) الأقطاب تطبق مجالًا حثيًا أو سعويًا.'},{id:'pt',s:'5) الأنسجة تمتص الطاقة وترتفع حرارتها.'}],
+  sims:[
+   {t:'التردد والطول الموجي',sel:[{k:'f',l:'التردد',opts:FQ.map(x=>x[0]),v:0}],
+    out:[{l:'الطول الموجي في الفراغ',f:v=>{const l=300/FQ[v.f][1];return l>=1?n(l,2)+' m':n(l*100,1)+' cm'},u:''},{l:'الزمن الدوري',f:v=>n(1000/FQ[v.f][1],2),u:'ns'}],
+    eq:'λ = c / f   |   T = 1 / f'},
+   {t:'الارتفاع الحراري المبسّط',hint:'نموذج بلا تروية دموية؛ للتصور فقط.',
+    inp:[{k:'P',l:'القدرة الممتصة',min:1,max:50,step:1,v:10,u:'W'},{k:'m',l:'كتلة النسيج المعالَج',min:.1,max:2,step:.1,v:.5,u:'kg'},{k:'t',l:'مدة الجلسة',min:1,max:30,step:1,v:15,u:'min'}],
+    out:[{l:'الطاقة الممتصة',f:v=>n(v.P*v.t*60/1000,1),u:'kJ'},{l:'ارتفاع الحرارة النظري ΔT',f:v=>n(v.P*v.t*60/(v.m*3600),1),u:'°C'}],
+    eq:'ΔT = P · t / (m · c)   ,   c ≈ 3.6 kJ/(kg·K)'}
+  ],
+  mcq:[
+   {q:'أي نسيج يسخن أكثر بالمجال الحثي (الملف)؟',o:['الدهون','العضلات (موصلية عالية)','العظم الجاف','الهواء'],a:1,why:'التيارات الدوامية تكون أكبر في الأنسجة الغنية بالماء والأيونات.'},
+   {q:'ما طول موجة 27.12 MHz في الفراغ تقريبًا؟',o:['1.1 m','11 m','110 m','0.11 m'],a:1,why:'λ = 300 / 27.12 ≈ 11.06 m.'},
+   {q:'أي حالة تمنع استخدام الدايثيرمي؟',o:['شد عضلي بسيط','وجود زراعة معدنية في المنطقة','ألم مفصلي مزمن','تيبّس'],a:1,why:'المعادن تتسخن بشدة وقد تسبب حروقًا موضعية.'}
+  ]
+},
+/* ============ CAUTERY ============ */
+cautery:{
+  name:'الكوتري (الجراحة بالتردد الراديوي)', en:'Electrosurgery (ESU)', short:'الكوتري', lvl:'مبسّط',
+  tag:'تيار 300 كيلوهرتز إلى 5 ميغاهرتز',
+  principle:'تيار متناوب عالي التردد (أعلى من 100 kHz) لا يحفّز الأعصاب والعضلات لكنه يسخّن النسيج بتأثير جول. كثافة التيار عالية عند القطب الفعّال الصغير (قطع أو تجلّط)، ومنخفضة عند لوح الإرجاع الكبير فلا يحدث حرق. في النمط الثنائي القطب (bipolar) يمر التيار بين فكّي الملقط فقط.',
+  obj:['تشرح لماذا يُستخدم تردد فوق 100 kHz.','تفرّق بين القطع والتجلّط والنمطين الأحادي والثنائي.','تحسب نسبة كثافة التيار بين القطب واللوح.','تحدد أخطار لوح الإرجاع وإجراءات الوقاية.'],
+  std:'المعيار: IEC 60601-2-2',
+  parts:[
+   {id:'gen',n:'مولد التردد العالي',en:'HF generator (ESU)',l:'مولد التردد\nالراديوي',c:6,x:30,y:150,w:130,h:70,
+    fn:'توليد تيار عالي التردد بأشكال موجة مختلفة.',how:'ترددات نموذجية 300 إلى 500 kHz. للقطع: موجة مستمرة بجهد منخفض نسبيًا. للتجلّط: موجة منمَّطة بجهد ذروة عالٍ ونسبة تشغيل منخفضة (عامل قمة crest factor عالٍ). نمط مزيج (blend) بينهما.',
+    eq:'P = I² · R\nتردد > 100 kHz يتفادى التحفيز العصبي العضلي'},
+   {id:'active',n:'القطب الفعّال',en:'Active electrode',l:'القطب الفعّال\n(القلم)',c:3,x:240,y:50,w:140,h:60,
+    fn:'تركيز التيار في نقطة صغيرة.',how:'مساحة التلامس صغيرة فتتركز كثافة التيار ويتولد حرارة موضعية عالية. تتناسب كثافة القدرة الحرارية مع مربع كثافة التيار.',
+    eq:'J = I / A\nq = J² / σ  (W/m³)',
+    tip:'تجنب الكحول والغازات القابلة للاشتعال ووضع الأقطاب على المعادن.',tipLabel:'أمان'},
+   {id:'return',n:'لوح الإرجاع',en:'Return (dispersive) electrode',l:'لوح الإرجاع',c:4,x:240,y:260,w:140,h:60,
+    fn:'إرجاع التيار بمساحة كبيرة.',how:'سطح كبير فتصغر كثافة التيار ولا ترتفع حرارة الجلد. يجب ثبات الالتصاق على عضلة نظيفة وجافة قريبة من موضع الجراحة وبعيدة عن العظام والمعادن والوشوم.',
+    eq:'J_plate = I / A_plate',
+    tip:'حروق لوح الإرجاع من أشهر حوادث الكوتري، وغالبًا بسبب التصاق جزئي أو جل جاف.',tipLabel:'عطل شائع'},
+   {id:'rem',n:'مراقبة الإرجاع',en:'Return electrode monitoring (REM/CQM)',l:'مراقبة الإرجاع\nREM',c:7,x:30,y:30,w:130,h:60,
+    fn:'مراقبة جودة التلامس.',how:'لوح منقسم إلى نصفين يقيس الجهاز المعاوقة بينهما، وارتفاعها يدل على التصاق ضعيف فيصدر إنذارًا ويوقف الخرج.'},
+   {id:'foot',n:'دواسة القدم',en:'Foot switch',l:'دواسة القدم',c:0,x:30,y:260,w:130,h:60,
+    fn:'تفعيل القطع أو التجلّط.',how:'تسمح باستمرار استخدام اليدين، وتعطي دواستين: واحدة للقطع وواحدة للتجلّط.'},
+   {id:'tis',n:'النسيج',en:'Tissue',l:'النسيج',c:5,x:450,y:150,w:120,h:70,
+    fn:'يمتص الطاقة ويسخن.',how:'درجات الحرارة التقريبية: 45 إلى 60 °م تلف خلوي، 60 إلى 100 °م تجلّط (coagulation)، فوق 100 °م تبخر الماء الخلوي وانفجار الخلايا (قطع)، وفوق 200 °م تفحّم.',
+    eq:'ΔT يعتمد على J² · t'}
+  ],
+  links:[[[160,170],[236,90]],[[160,200],[236,285]],[[380,80],[480,146]],[[380,290],[480,224]],[[95,90],[95,146]],[[95,260],[95,224]]],
+  flow:[{id:'foot',s:'1) الجراح يضغط الدواسة.'},{id:'gen',s:'2) المولد يرسل تيارًا عالي التردد.'},{id:'active',s:'3) القطب الفعّال يركّز التيار (J كبيرة).'},{id:'tis',s:'4) النسيج يسخن فيحدث قطع أو تجلّط.'},{id:'return',s:'5) التيار يعود عبر لوح الإرجاع (J صغيرة).'},{id:'rem',s:'6) المراقب يتحقق من الالتصاق.'}],
+  sims:[
+   {t:'كثافة التيار بين القطب واللوح',
+    inp:[{k:'I',l:'التيار I',min:.1,max:3,step:.1,v:.5,u:'A'},{k:'Aa',l:'مساحة القطب الفعّال',min:.5,max:20,step:.5,v:2,u:'mm²'},{k:'Ap',l:'مساحة اللوح',min:50,max:200,step:5,v:100,u:'cm²'}],
+    out:[{l:'J عند القطب الفعّال',f:v=>big(v.I/(v.Aa/100)),u:'A/cm²'},{l:'J عند اللوح',f:v=>n(v.I*1000/v.Ap,1),u:'mA/cm²'},{l:'نسبة كثافة التيار',f:v=>big((v.I/(v.Aa/100))/(v.I/v.Ap)),u:'×'},{l:'نسبة التسخين (∝ J²)',f:v=>big(Math.pow((v.I/(v.Aa/100))/(v.I/v.Ap),2)),u:'×'}],
+    eq:'J = I / A   |   q ∝ J²'},
+   {t:'أثر ضعف التصاق اللوح',hint:'قلّل نسبة التلامس وشوف ازدياد الكثافة.',
+    inp:[{k:'I',l:'التيار I',min:.1,max:3,step:.1,v:.5,u:'A'},{k:'Ap',l:'مساحة اللوح',min:50,max:200,step:5,v:100,u:'cm²'},{k:'c',l:'نسبة التلامس الفعلية',min:10,max:100,step:5,v:100,u:'%'}],
+    out:[{l:'J الفعلية عند اللوح',f:v=>n(v.I*1000/(v.Ap*v.c/100),1),u:'mA/cm²'},{l:'التسخين نسبةً إلى التلامس الكامل',f:v=>n(Math.pow(100/v.c,2),1),u:'×'}],
+    eq:'J_eff = I / (A · contact)   |   heating ∝ (1/contact)²'}
+  ],
+  mcq:[
+   {q:'لماذا يُستخدم تردد أعلى من 100 kHz في الكوتري؟',o:['لتقليل الحرارة','لتفادي تحفيز الأعصاب والعضلات','لزيادة الطول الموجي','لتقليل الكلفة'],a:1,why:'عند هذه الترددات تنخفض الاستجابة العصبية العضلية بدرجة كبيرة، فلا تحدث صدمة.'},
+   {q:'لماذا لوح الإرجاع كبير المساحة؟',o:['ليسخن النسيج','لتصغير كثافة التيار وتفادي الحرق','لزيادة التيار','لتقليل التردد'],a:1,why:'J = I/A، فالمساحة الكبيرة تعني كثافة منخفضة وتسخينًا أقل (∝ J²).'},
+   {q:'ما أثر انخفاض التلامس الفعلي للوح إلى 25%؟',o:['لا أثر','ترتفع كثافة التيار 4 مرات والتسخين نحو 16 مرة','يقل التسخين','يتغير التردد'],a:1,why:'J تتضاعف 4 مرات والتسخين يتناسب مع J².'}
+  ]
+},
+/* ============ UV ============ */
+uv:{
+  name:'الأشعة فوق البنفسجية (علاج الجلد)', en:'UV Phototherapy', short:'الأشعة فوق البنفسجية', lvl:'مبسّط',
+  tag:'UVB ضيق النطاق 311–313 nm · UVA 320–400 nm',
+  principle:'مصابيح فلورية أو LED تصدر طولًا موجيًا محددًا لعلاج الصدفية والبهاق والإكزيما. تُحدَّد الجرعة بحاصل ضرب شدة الإشعاع في الزمن (mJ/cm²) وتُضبط على نوع الجلد (Fitzpatrick) والجرعة الدنيا للحمامى (MED). ملاحظة: حضانات الفوتوثيرابي لحديثي الولادة تستخدم ضوءًا أزرق (460 إلى 490 nm) وليس أشعة فوق بنفسجية.',
+  obj:['تفرّق بين UVA وUVB وUVC وتعرف NB-UVB.','تحسب الجرعة وتأثير المسافة بقانون التربيع العكسي.','تحدد وسائل الحماية للمريض والفني.','تميّز علاج الجلد عن علاج اليرقان الوليدي.'],
+  std:'المعيار: IEC 60601-2-57 (مصادر الضوء) · IEC 60601-2-50 (علاج الأطفال حديثي الولادة)',
+  parts:[
+   {id:'refl',n:'العاكس',en:'Reflector',l:'العاكس',c:0,x:150,y:30,w:300,h:36,
+    fn:'توجيه الإشعاع نحو المريض.',how:'سطح معدني عاكس للأشعة فوق البنفسجية (ألومنيوم مصقول) يرفع الكفاءة ويحسّن انتظام التوزيع.'},
+   {id:'lamps',n:'اللمبات أو الـLED',en:'UV lamps / LEDs',l:'اللمبات / LED',c:3,x:170,y:80,w:260,h:50,
+    fn:'مصدر الأشعة.',how:'مصابيح بخار الزئبق منخفضة الضغط بفوسفور خاص (مثل 311 nm لـ NB-UVB). تقسيم CIE: UVA من 315 إلى 400 nm، وUVB من 280 إلى 315 nm، وUVC من 100 إلى 280 nm. UVA مع بسورالين (PUVA) علاج آخر.',
+    tip:'تضعف اللمبة مع الاستعمال، فتلزم قياسات دورية للشدة (radiometry) وتعديل الجرعة.',tipLabel:'صيانة'},
+   {id:'ballast',n:'البالاست',en:'Ballast',l:'البالاست',c:6,x:480,y:80,w:100,h:60,
+    fn:'إشعال اللمبة وتحديد التيار.',how:'يولّد جهد إشعال عالٍ لحظيًا ثم يحدد التيار لأن المصباح الفلوري ذو مقاومة سالبة. الإلكتروني منه أكثر كفاءة.'},
+   {id:'fan',n:'المروحة',en:'Fan',l:'المروحة',c:7,x:20,y:80,w:110,h:50,
+    fn:'تبريد الكبينة.',how:'درجة الحرارة تؤثر في خرج المصباح الفلوري، فيحافظ التبريد على ثبات الشدة.'},
+   {id:'timer',n:'المؤقت والجرعة',en:'Timer / dosimeter',l:'المؤقت',c:2,x:480,y:190,w:100,h:50,
+    fn:'التحكم في زمن التعرض.',how:'يُحسب الزمن من الجرعة المطلوبة والشدة. بعض الكبائن تتضمن مستشعر قياس شدة (dosimeter) لإيقاف الجلسة عند الجرعة المحددة.',
+    eq:'H (mJ/cm²) = E (mW/cm²) × t (s)',
+    tip:'جرعة زائدة تسبب حمامى وحروقًا. تُرفع الجرعة تدريجيًا حسب الاستجابة.',tipLabel:'أمان'},
+   {id:'skin',n:'الجلد المعالَج',en:'Skin target',l:'الجلد المعالَج',c:5,x:170,y:230,w:260,h:60,
+    fn:'الهدف.',how:'UVB يُمتص في البشرة (epidermis) ويحدث تلف DNA في الخلايا المناعية والمتكاثرة، فيقل الالتهاب وتتباطأ الخلايا. النفاذ العميق يزداد مع الطول الموجي (UVA أعمق).',
+    eq:'I(x) = I0 · e^(−μx)   (Beer–Lambert)',
+    tip:'موانع: سرطان الجلد سابقًا، حساسية الضوء، بعض الأدوية المحسّسة.',tipLabel:'موانع'},
+   {id:'goggles',n:'نظارات الحماية',en:'Protective eyewear',l:'نظارات الحماية',c:4,x:20,y:230,w:110,h:50,
+    fn:'حماية العين.',how:'تمتص UV وتمنع التهاب القرنية والقزحية (photokeratitis) والمياه البيضاء على المدى الطويل.',
+    tip:'إلزامية للمريض والفني، وتُحجب مناطق الجلد غير المعالجة.',tipLabel:'أمان'}
+  ],
+  links:[[[480,110],[434,110]],[[130,105],[166,105]],[[300,130],[300,226]],[[480,215],[460,215],[460,110]]],
+  flow:[{id:'timer',s:'1) المؤقت يحدد الجرعة H = E · t.'},{id:'ballast',s:'2) البالاست يشعل اللمبات.'},{id:'lamps',s:'3) اللمبات تصدر UV بالطول الموجي المقصود.'},{id:'refl',s:'4) العاكس يوجّه الإشعاع.'},{id:'skin',s:'5) البشرة تمتص الإشعاع ويحدث التأثير العلاجي.'}],
+  sims:[
+   {t:'المسافة والجرعة',hint:'قانون التربيع العكسي ينطبق تقريبًا على المصادر النقطية.',
+    inp:[{k:'E0',l:'الشدة عند 60 cm',min:.5,max:20,step:.5,v:5,u:'mW/cm²'},{k:'d',l:'المسافة d',min:20,max:150,step:5,v:60,u:'cm'},{k:'t',l:'مدة التعرض',min:5,max:600,step:5,v:60,u:'s'}],
+    out:[{l:'الشدة عند d',f:v=>n(v.E0*Math.pow(60/v.d,2),2),u:'mW/cm²'},{l:'الجرعة H = E · t',f:v=>n(v.E0*Math.pow(60/v.d,2)*v.t,0),u:'mJ/cm²'}],
+    eq:'E(d) = E0 · (d0 / d)²   |   H = E · t (Bunsen–Roscoe)'}
+  ],
+  mcq:[
+   {q:'إذا تضاعفت المسافة بين المصدر والجلد فإن الشدة تقريبًا:',o:['تقل للنصف','تقل إلى الربع','تتضاعف','لا تتغير'],a:1,why:'قانون التربيع العكسي: E ∝ 1/d².'},
+   {q:'ما اللون المستخدم في فوتوثيرابي اليرقان لحديثي الولادة؟',o:['UVB','UVA','ضوء أزرق 460 إلى 490 nm','تحت الحمراء'],a:2,why:'البيليروبين يمتص الضوء الأزرق ويتحول لشكل يسهل إخراجه.'},
+   {q:'ما الجرعة إذا كانت الشدة 5 mW/cm² والزمن 60 s؟',o:['30 mJ/cm²','300 mJ/cm²','3000 mJ/cm²','12 mJ/cm²'],a:1,why:'H = E · t = 5 × 60 = 300 mJ/cm².'}
+  ]
+},
+/* ============ IR ============ */
+ir:{
+  name:'الأشعة تحت الحمراء (المصباح العلاجي)', en:'Infrared Therapy', short:'الأشعة تحت الحمراء', lvl:'مبسّط',
+  tag:'700 nm إلى 1 mm',
+  principle:'مصدر حراري (لمبة متوهجة أو عنصر سيراميك) يصدر إشعاعًا حراريًا يمتصه الجلد فيسخن السطح وتتوسع الأوعية. الإشعاع القريب (IR-A) ينفذ أعمق (بضعة مم) من البعيد (IR-C) الذي يُمتص في الطبقات السطحية. تتناقص الشدة بمربع المسافة، وتبلغ أقصاها عندما تكون الأشعة عمودية على الجلد (قانون جيب التمام).',
+  obj:['تفرّق بين IR-A وIR-B وIR-C.','تطبّق قانون التربيع العكسي وقانون جيب التمام.','تربط درجة حرارة الفتيل بالطول الموجي الأقصى (Wien).','تحدد الموانع واختبار إحساس الجلد.'],
+  std:'المعيار: IEC 60601-2-57',
+  parts:[
+   {id:'refl',n:'العاكس',en:'Reflector',l:'العاكس',c:0,x:170,y:20,w:260,h:40,
+    fn:'تجميع الإشعاع وتوجيهه.',how:'سطح مصقول (ألومنيوم أو نحاس) على شكل طبق يوجّه الإشعاع في حزمة نحو المريض ويزيد الكفاءة.'},
+   {id:'lamp',n:'مصدر الأشعة',en:'IR emitter',l:'اللمبة (متوهجة)',c:3,x:200,y:72,w:200,h:44,
+    fn:'مصدر الإشعاع الحراري.',how:'فتيل تنجستن (≈ 2500 إلى 3000 K) يصدر طيفًا عريضًا قمته قرب 1 µm (IR-A) مع ضوء مرئي أحمر. العناصر السيراميكية الأبرد (≈ 700 إلى 1000 K) تصدر IR-C بلا ضوء مرئي تقريبًا.',
+    eq:'P = ε · σ · A · T⁴  (Stefan–Boltzmann)\nλmax = 2898 µm·K / T  (Wien)',
+    tip:'لا تلمس اللمبة أو العاكس وهما ساخنان.',tipLabel:'أمان'},
+   {id:'stand',n:'الحامل',en:'Stand',l:'الحامل',c:2,x:285,y:130,w:30,h:150,
+    fn:'التثبيت وضبط المسافة والزاوية.',how:'ذراع متحرك وقاعدة ثقيلة. المسافة النموذجية بين المصدر والجلد 50 إلى 75 cm، ويُوجّه المصدر عموديًا على المنطقة.',
+    eq:'E = E0 · cos θ',tip:'تأكد من ثبات القاعدة.',tipLabel:'عملي'},
+   {id:'timer',n:'المؤقت',en:'Timer',l:'المؤقت',c:7,x:460,y:72,w:110,h:50,
+    fn:'تحديد مدة الجلسة.',how:'غالبًا 10 إلى 20 دقيقة، ويوقف الجهاز تلقائيًا.'},
+   {id:'pt',n:'الجلد (المريض)',en:'Skin / patient',l:'الجلد المعالَج',c:5,x:150,y:300,w:300,h:50,
+    fn:'الجهة الماصة للحرارة.',how:'يزداد تدفق الدم وتنخفض الشدة العضلية ويخف الألم. يجب فحص حساسية الجلد للحرارة قبل البدء.',
+    eq:'E(d) = E0 · (d0 / d)²',
+    tip:'موانع: ضعف الإحساس، قلة التروية، الجروح المفتوحة، الأورام، عين مكشوفة.',tipLabel:'موانع'}
+  ],
+  links:[[[460,100],[404,100]],[[300,116],[300,126]],[[300,280],[300,296]]],
+  flow:[{id:'timer',s:'1) المؤقت يحدد الجلسة.'},{id:'lamp',s:'2) الفتيل يسخن ويشع (Stefan–Boltzmann).'},{id:'refl',s:'3) العاكس يجمع الحزمة.'},{id:'pt',s:'4) الجلد يمتص الإشعاع ويسخن.'}],
+  sims:[
+   {t:'المسافة والزاوية والطول الموجي الأقصى',
+    inp:[{k:'E0',l:'الشدة عند 50 cm',min:5,max:100,step:5,v:40,u:'mW/cm²'},{k:'d',l:'المسافة d',min:30,max:120,step:5,v:60,u:'cm'},{k:'th',l:'زاوية السقوط θ',min:0,max:80,step:5,v:0,u:'°'},{k:'T',l:'درجة حرارة المصدر',min:700,max:3000,step:50,v:2800,u:'K'}],
+    out:[{l:'الشدة المستلمة E',f:v=>n(v.E0*Math.pow(50/v.d,2)*Math.cos(v.th*Math.PI/180),1),u:'mW/cm²'},{l:'الطول الموجي الأقصى λmax',f:v=>n(2898/v.T,2),u:'µm'}],
+    eq:'E = E0 (d0/d)² cos θ   |   λmax = 2898 / T (µm·K)'}
+  ],
+  mcq:[
+   {q:'عند زيادة المسافة من 50 إلى 100 سم تصبح الشدة:',o:['نصف','ربع','ضعف','ثابتة'],a:1,why:'(50/100)² = 1/4.'},
+   {q:'فتيل بدرجة 2900 K يكون λmax تقريبًا:',o:['0.1 µm','1 µm','10 µm','100 µm'],a:1,why:'λmax = 2898/2900 ≈ 1 µm (IR-A).'},
+   {q:'متى تكون الشدة المستلمة أعلى بنفس المسافة؟',o:['عند سقوط الأشعة عموديًا','بزاوية 60°','بزاوية 80°','لا فرق'],a:0,why:'E ∝ cos θ فتكون القيمة العظمى عند θ = 0.'}
+  ]
+},
+/* ============ TENS ============ */
+tens:{
+  name:'التحفيز الكهربي (TENS / EMS)', en:'Electrical Stimulation', short:'TENS / EMS', lvl:'مبسّط',
+  tag:'تيار نبضي 1 إلى 150 Hz (تيار كهربي، وليس إشعاعًا)',
+  principle:'نبضات كهربية صغيرة عبر الجلد. في TENS تُحفّز الألياف الحسية Aβ فتغلق «بوابة» الألم في القرن الخلفي (نظرية البوابة: Melzack وWall)، وفي EMS تُحفّز الأعصاب الحركية لإحداث انقباض. التردد العالي (80 إلى 120 Hz) للتخفيف السريع، والمنخفض (2 إلى 4 Hz) يحفّز إفراز الإندورفين. تحدد معلمات الشدة وعرض النبضة نوع الألياف المحفّزة.',
+  obj:['تشرح نظرية البوابة وأنماط TENS.','تحسب الشحنة في النبضة والتيار المتوسط.','تربط معلمات النبضة بنوع الألياف المحفزة.','تحدد الموانع وإجراءات الأمان.'],
+  std:'المعيار: IEC 60601-2-10',
+  parts:[
+   {id:'bat',n:'البطارية',en:'Battery',l:'البطارية\n9 فولت',c:0,x:30,y:50,w:120,h:50,
+    fn:'مصدر الطاقة.',how:'بطارية 9 V أو قابلة للشحن. استخدام البطارية يعزل المريض عن التيار الرئيسي ويقلل خطر الصدمة (جزء مطبّق Type BF).'},
+   {id:'osc',n:'مولد النبضات',en:'Pulse generator',l:'مولد النبضات',c:6,x:30,y:150,w:120,h:60,
+    fn:'توليد نبضات منتظمة.',how:'دائرة مؤقت (مثل 555) أو معالج دقيق تعطي نبضات مربعة، أحادية الطور أو ثنائية الطور المتوازن لتفادي تراكم الشحنة والتأثير الكيميائي تحت القطب.',
+    eq:'دورة التشغيل = PW × f'},
+   {id:'ctrl',n:'تحكم المعلمات',en:'Parameter control',l:'تحكم الشدة\nوالتردد وعرض النبضة',c:3,x:200,y:50,w:160,h:60,fs:12,
+    fn:'ضبط الشدة والتردد وعرض النبضة.',how:'الشدة 0 إلى 80 mA، التردد 1 إلى 150 Hz، عرض النبضة 50 إلى 250 µs. أنماط: مستمر، متقطع (burst)، مضمَّن (modulated). العرض الأقصر يستهدف الألياف الحسية، والأطول يصل للأعمق (حركية وألم).',
+    eq:'منحنى الشدة-المدة (Lapicque): I(PW) = I_rh · (1 + t_c / PW)',
+    tip:'تُرفع الشدة تدريجيًا حتى وخز مريح، وليس ألمًا.',tipLabel:'عملي'},
+   {id:'out',n:'مرحلة الخرج',en:'Output stage (constant current)',l:'مرحلة الخرج',c:2,x:200,y:150,w:160,h:60,
+    fn:'تثبيت التيار وتوفير الجهد.',how:'مصدر تيار ثابت (constant current) يحافظ على I رغم تغير معاوقة الجلد والقطب (آلاف الأوم). في الأجهزة ذات الجهد الثابت يتغير التيار مع المعاوقة.',
+    eq:'V = I · Z_skin\nQ_phase = I · PW'},
+   {id:'elec',n:'الأقطاب اللاصقة',en:'Electrodes',l:'الأقطاب\nاللاصقة',c:4,x:420,y:150,w:130,h:60,
+    fn:'نقل التيار إلى الجلد.',how:'مطاط مكربن أو أقطاب هيدروجيل لاصقة. كلما صغرت المساحة زادت كثافة التيار وارتفع خطر الحرق.',
+    eq:'J = I / A_electrode',
+    tip:'لا توضع على جلد مجروح أو ملتهب، ولا على الرقبة أمام الشريان السباتي.',tipLabel:'أمان'},
+   {id:'nerve',n:'الجلد والعصب',en:'Skin & nerve (target)',l:'الجلد والعصب',c:5,x:420,y:260,w:130,h:50,
+    fn:'الهدف المحفَّز.',how:'ترتيب العتبة: Aβ (حسية) أقل، ثم الحركية Aα، ثم Aδ وC (الألم). TENS التقليدي يحفز Aβ دون ألم، وEMS يستهدف الألياف الحركية لإحداث انقباض.',
+    tip:'موانع: منظم القلب، الحمل (البطن)، الصرع (الرأس)، فقدان الإحساس.',tipLabel:'موانع'}
+  ],
+  links:[[[90,100],[90,146]],[[150,180],[196,180]],[[280,110],[280,146]],[[360,180],[416,180]],[[485,210],[485,256]]],
+  flow:[{id:'bat',s:'1) البطارية تغذي الدائرة.'},{id:'osc',s:'2) المولد ينتج نبضات ثنائية الطور.'},{id:'ctrl',s:'3) تُضبط المعلمات: I وPW وf.'},{id:'out',s:'4) مرحلة الخرج تثبّت التيار.'},{id:'elec',s:'5) الأقطاب تنقل التيار إلى الجلد.'},{id:'nerve',s:'6) الألياف الحسية تتحفّز وتُغلق بوابة الألم.'}],
+  sims:[
+   {t:'الشحنة ودورة التشغيل',
+    inp:[{k:'I',l:'شدة التيار I',min:1,max:80,step:1,v:30,u:'mA'},{k:'pw',l:'عرض النبضة PW',min:50,max:400,step:10,v:200,u:'µs'},{k:'f',l:'التردد f',min:1,max:150,step:1,v:100,u:'Hz'}],
+    out:[{l:'الشحنة في كل طور Q = I · PW',f:v=>n(v.I*v.pw/1000,2),u:'µC'},{l:'دورة التشغيل',f:v=>n(v.pw*v.f/1e4,2),u:'%'},{l:'التيار المتوسط (لو أحادي الطور)',f:v=>n(v.I*v.pw*v.f/1e6,2),u:'mA'},{l:'النمط التقريبي',f:v=>v.f>=80?'تقليدي (نظرية البوابة)':(v.f<=10?'شبيه بالوخز (إندورفين)':'متوسط'),u:''}],
+    eq:'Q = I · PW   |   duty = PW · f   |   I_avg = I · duty'}
+  ],
+  mcq:[
+   {q:'أي ألياف تُحفَّز في TENS التقليدي لتخفيف الألم؟',o:['Aβ الحسية','Aα الحركية','C','B'],a:0,why:'تحفيز Aβ يغلق «بوابة» الألم حسب نظرية البوابة.'},
+   {q:'ما شحنة الطور لتيار 40 mA وعرض نبضة 200 µs؟',o:['0.8 µC','8 µC','80 µC','0.08 µC'],a:1,why:'Q = 40 mA × 200 µs = 8 µC.'},
+   {q:'لماذا تُفضَّل النبضات ثنائية الطور المتوازنة؟',o:['لزيادة الجهد','لمنع تراكم الشحنة والحرق الكيميائي تحت القطب','لتقليل التردد','لتخفيف البطارية'],a:1,why:'الصافي الصفري للشحنة يمنع الاستقطاب والتأثيرات الكيميائية.'}
+  ]
+}
+};
+const ORDER=['mri','us','laser','dia','cautery','uv','ir','tens'];
+
+/* ===================== core ===================== */
+let cur='mri', sel=null, flowT=null, flowI=0, quiz=null, mcq=null, pulseRAF=null;
+
+function partSVG(p){
+  let shape,tx,ty;
+  if(p.cx!==undefined){shape=`<circle class="sh" cx="${p.cx}" cy="${p.cy}" r="${p.r}"/>`;tx=p.lx??p.cx;ty=p.ly??p.cy}
+  else{shape=`<rect class="sh" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="${p.rx??6}"/>`;tx=p.lx??(p.x+p.w/2);ty=p.ly??(p.y+p.h/2)}
+  const ls=(p.l||p.n).split('\n'),fs=p.fs||14,lh=fs*1.3,st=ty-((ls.length-1)*lh)/2;
+  const t=ls.map((s,i)=>`<tspan x="${tx}" y="${st+i*lh}" dy="0.35em">${s}</tspan>`).join('');
+  return `<g class="part c${p.c} ${p.cls||''}" data-id="${p.id}" tabindex="0" role="button" aria-label="${p.n}">${shape}<text class="lbl" text-anchor="${p.anchor||'middle'}" font-size="${fs}">${t}</text></g>`;
+}
+function build(id){
+  const d=DEV[id];
+  const links=(d.links||[]).map(l=>`<polyline class="lk" points="${l.map(p=>p.join(',')).join(' ')}" marker-end="url(#ar)"/>`).join('');
+  const extra=id==='us'?`<g id="echo" pointer-events="none"><line id="tline" x1="40" x2="230" y1="300" y2="300" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4 4"/><circle id="tgt" cx="135" cy="300" r="7" fill="var(--accent)" opacity=".35"/><circle id="pulse" cx="135" cy="212" r="6" fill="var(--accent)" opacity="0"/></g>`:'';
+  $('#stage').innerHTML=`<svg id="svg" viewBox="0 0 600 380" dir="ltr" role="group" aria-label="مخطط ${d.name}"><defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs>${links}${d.parts.map(partSVG).join('')}${extra}</svg>`;
+  $('#chips').innerHTML=d.parts.map(p=>`<button class="chip" data-id="${p.id}"><i class="sw c${p.c}"></i>${p.n}</button>`).join('');
+}
+function renderTabs(){
+  $('#tabs').innerHTML=ORDER.map(k=>`<button class="tab" role="tab" data-dev="${k}" aria-selected="${k===cur}">${DEV[k].short}<small>${DEV[k].lvl}</small></button>`).join('');
+}
+function intro(){
+  const d=DEV[cur];
+  $('#info').innerHTML=`<div class="kicker"><span class="en">${d.en}</span></div><h2>${d.name}</h2><p class="hint">${d.tag}</p><p>${d.principle}</p><h3>مخرجات التعلم</h3><ul>${d.obj.map(o=>`<li>${o}</li>`).join('')}</ul><p class="std">${d.std}</p><p class="hint">اسحب المجسم لتدويره، واضغط على أي جزء (أو من القائمة تحته) لتشوف شرحو.</p>`;
+}
+function show(id,cap){
+  const d=DEV[cur],p=d.parts.find(x=>x.id===id);if(!p)return;
+  sel=id;
+  document.querySelectorAll('.part,.chip').forEach(e=>e.classList.toggle('sel',e.dataset.id===id));
+  $('#info').innerHTML=`<div class="kicker"><i class="sw c${p.c}"></i>${d.short} · <span class="en">${p.en}</span></div><h2>${p.n}</h2>${cap?`<p class="cap">${cap}</p>`:''}<h3>الوظيفة</h3><p>${p.fn}</p><h3>مبدأ العمل</h3><p>${p.how}</p>${p.eq?`<h3>العلاقات الرياضية</h3><p class="eq">${p.eq}</p>`:''}${p.tip?`<div class="note"><b>${p.tipLabel||'ملاحظة'}:</b>${p.tip}</div>`:''}`;
+}
+function clearSel(){sel=null;document.querySelectorAll('.part,.chip').forEach(e=>e.classList.remove('sel'))}
+function setBtn(id,on,onTxt,offTxt){const b=$('#'+id);b.setAttribute('aria-pressed',on?'true':'false');b.textContent=on?onTxt:offTxt}
+
+/* flow */
+function stopFlow(){clearInterval(flowT);flowT=null;setBtn('flowBtn',false,'','تتبّع المسار')}
+function stepFlow(){
+  const f=DEV[cur].flow;
+  if(flowI>=f.length){stopFlow();return}
+  show(f[flowI].id,f[flowI].s);flowI++;
+}
+$('#flowBtn').onclick=()=>{
+  if(flowT){stopFlow();return}
+  modesOff();
+  flowI=0;stepFlow();
+  setBtn('flowBtn',true,'إيقاف التتبّع','');
+  flowT=setInterval(stepFlow,3600);
+};
+
+/* parts quiz */
+function nextQ(){
+  const ps=DEV[cur].parts.filter(p=>p.id!==quiz.t);
+  quiz.t=ps[Math.floor(Math.random()*ps.length)].id;
+  renderQ();
+}
+function renderQ(){
+  const p=DEV[cur].parts.find(x=>x.id===quiz.t);
+  $('#info').innerHTML=`<div class="quizbox"><div class="kicker">اختبار الأجزاء</div><p>اضغط على: <span class="tgt">${p.n}</span></p><p class="hint">الصحيح: <span class="val">${quiz.ok}</span> · المحاولات: <span class="val">${quiz.tries}</span></p></div>`;
+}
+function endQuiz(){
+  quiz=null;setBtn('quizBtn',false,'','اختبار الأجزاء');
+  $('#svg').classList.remove('quiz');$('#chips').hidden=false;intro();
+}
+$('#quizBtn').onclick=()=>{
+  if(quiz){endQuiz();return}
+  modesOff();clearSel();
+  quiz={t:null,ok:0,tries:0};
+  setBtn('quizBtn',true,'إنهاء الاختبار','');
+  $('#svg').classList.add('quiz');$('#chips').hidden=true;nextQ();
+};
+function answer(id){
+  const g=document.querySelector(`.part[data-id="${id}"]`);
+  quiz.tries++;
+  if(id===quiz.t){quiz.ok++;g.classList.add('ok');setTimeout(()=>{g.classList.remove('ok');nextQ()},500)}
+  else{g.classList.add('bad');setTimeout(()=>g.classList.remove('bad'),600);renderQ()}
+}
+
+/* MCQ */
+function endMCQ(){mcq=null;setBtn('mcqBtn',false,'','أسئلة مراجعة');intro()}
+function renderMCQ(){
+  const qs=DEV[cur].mcq;
+  if(mcq.i>=qs.length){
+    $('#info').innerHTML=`<div class="kicker">أسئلة المراجعة</div><h2>النتيجة</h2><p>أجبت صحيحًا على <span class="val">${mcq.ok}</span> من <span class="val">${qs.length}</span>.</p><p><button class="btn" id="again">إعادة الأسئلة</button></p>`;
+    return;
+  }
+  const q=qs[mcq.i];
+  $('#info').innerHTML=`<div class="kicker">أسئلة المراجعة · سؤال <span class="val">${mcq.i+1}</span> من <span class="val">${qs.length}</span></div><p class="q">${q.q}</p><div class="opts">${q.o.map((t,i)=>`<button class="opt" data-i="${i}">${t}</button>`).join('')}</div><div class="why" id="why"></div>`;
+}
+$('#mcqBtn').onclick=()=>{
+  if(mcq){endMCQ();return}
+  modesOff();clearSel();
+  mcq={i:0,ok:0,ans:false};
+  setBtn('mcqBtn',true,'إنهاء الأسئلة','');renderMCQ();
+};
+function modesOff(){stopFlow();if(quiz)endQuiz();if(mcq)endMCQ()}
+
+/* events */
+document.addEventListener('click',e=>{
+  const tab=e.target.closest('.tab');
+  if(tab){load(tab.dataset.dev);return}
+  const opt=e.target.closest('.opt');
+  if(opt&&mcq){
+    if(mcq.ans)return;mcq.ans=true;
+    const q=DEV[cur].mcq[mcq.i],i=+opt.dataset.i,ok=i===q.a;
+    if(ok)mcq.ok++;
+    document.querySelectorAll('.opt').forEach(b=>{if(+b.dataset.i===q.a)b.classList.add('right')});
+    if(!ok)opt.classList.add('wrong');
+    $('#why').innerHTML=`<p><b>${ok?'صحيح.':'غير صحيح.'}</b> ${q.why}</p><p><button class="btn" id="nextQ">${mcq.i+1>=DEV[cur].mcq.length?'عرض النتيجة':'السؤال التالي'}</button></p>`;
+    return;
+  }
+  if(e.target.id==='nextQ'&&mcq){mcq.i++;mcq.ans=false;renderMCQ();return}
+  if(e.target.id==='again'&&mcq){mcq={i:0,ok:0,ans:false};renderMCQ();return}
+  const el=e.target.closest('.part,.chip');
+  if(!el||mcq)return;
+  if(quiz){if(el.classList.contains('part'))answer(el.dataset.id);return}
+  stopFlow();show(el.dataset.id);
+});
+document.addEventListener('keydown',e=>{
+  if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('part')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
+});
+
+/* ===================== calculators ===================== */
+function renderSim(){
+  const d=DEV[cur];
+  if(!d.sims){$('#sim').hidden=true;$('#sim').innerHTML='';return}
+  $('#sim').hidden=false;
+  $('#sim').innerHTML='<h2>مختبر الحسابات</h2>'+d.sims.map((b,i)=>{
+    const inp=(b.inp||[]).map(x=>`<label for="s${i}_${x.k}">${x.l}<span><output id="v${i}_${x.k}"></output> ${x.u}</span></label><input type="range" id="s${i}_${x.k}" min="${x.min}" max="${x.max}" step="${x.step}" value="${x.v}">`).join('');
+    const sels=(b.sel||[]).map(x=>`<label for="s${i}_${x.k}">${x.l}</label><select id="s${i}_${x.k}">${x.opts.map((o,j)=>`<option value="${j}" ${j===x.v?'selected':''}>${o}</option>`).join('')}</select>`).join('');
+    const outs=b.out.map((o,j)=>`<dt>${o.l}</dt><dd><span class="val" id="o${i}_${j}"></span> ${o.u||''}</dd>`).join('');
+    return `<details data-i="${i}" ${i===0?'open':''}><summary>${b.t}</summary>${b.hint?`<p class="hint">${b.hint}</p>`:''}${inp}${sels}<dl class="rows">${outs}</dl>${b.bars?'<div class="bars"></div>':''}${b.btn?`<p><button class="btn" id="btn${i}" style="margin-top:10px">${b.btn}</button></p>`:''}${b.eq?`<p class="eq">${b.eq}</p>`:''}</details>`;
+  }).join('');
+  d.sims.forEach((b,i)=>{
+    const root=document.querySelector(`details[data-i="${i}"]`);
+    const get=()=>{const v={};(b.inp||[]).forEach(x=>v[x.k]=+root.querySelector('#s'+i+'_'+x.k).value);(b.sel||[]).forEach(x=>v[x.k]=+root.querySelector('#s'+i+'_'+x.k).value);return v};
+    const upd=()=>{
+      const v=get();
+      (b.inp||[]).forEach(x=>{root.querySelector('#v'+i+'_'+x.k).textContent=v[x.k]});
+      b.out.forEach((o,j)=>{root.querySelector('#o'+i+'_'+j).textContent=o.f(v)});
+      if(b.bars){root.querySelector('.bars').innerHTML=b.bars(v).map(r=>`<div class="bar-row"><span>${r[0]}</span><span class="track"><i style="width:${Math.min(100,r[1]*100)}%"></i></span><span class="val">${n(r[1],2)}</span></div>`).join('')}
+      if(cur==='us'&&i===0){const y=depthY(v.d);['tline'].forEach(id=>{const e=$('#'+id);if(e){e.setAttribute('y1',y);e.setAttribute('y2',y)}});const g=$('#tgt');if(g)g.setAttribute('cy',y)}
+    };
+    root.addEventListener('input',upd);upd();
+    const btn=root.querySelector('#btn'+i);
+    if(btn)btn.onclick=()=>sendPulse(get().d);
+  });
+}
+function sendPulse(dcm){
+  const pu=$('#pulse');if(!pu)return;
+  const y1=depthY(dcm),y0=214;
+  cancelAnimationFrame(pulseRAF);
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){pu.setAttribute('opacity','1');pu.setAttribute('cy',y1);return}
+  const T=700,t0=performance.now();
+  const go=t=>{
+    const k=(t-t0)/(2*T);
+    if(k>=1){pu.setAttribute('opacity','0');return}
+    const u=k<.5?k*2:1-(k-.5)*2;
+    pu.setAttribute('opacity','1');pu.setAttribute('cy',y0+(y1-y0)*u);
+    pu.setAttribute('fill',k<.5?'var(--accent)':'var(--ok)');
+    pulseRAF=requestAnimationFrame(go);
+  };
+  pulseRAF=requestAnimationFrame(go);
+}
+
+function load(id){
+  modesOff();cancelAnimationFrame(pulseRAF);
+  cur=id;sel=null;
+  renderTabs();build(id);intro();renderSim();
+}
+load('mri');
+</script>
+
+<script>
+/* ===================== 3D view (added): يقرأ DEV الموجودة ولا يعدّل عليها ===================== */
+(()=>{
+const THREE_SRC='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'; /* لو النت ضعيف: نزّل الملف وبدّل الرابط بـ 'three.min.js' */
+const U=40, DEPTH={'mri.table':7,'mri.cool':2.2,'mri.pc':2.2,'us.tissue':2.5,'dia.pt':2.4,'cautery.tis':2,'tens.nerve':2,'uv.skin':2,'ir.pt':2},
+TYPE={'mri.cool':'stand','mri.pc':'stand','us.cable':'tube','us.pzt':'array','us.match':'thin','us.lens':'dome','laser.power':'stand','laser.pump':'tube','laser.cool':'stand','laser.delivery':'tube','laser.aim':'tube',
+'dia.osc':'stand','dia.amp':'stand','dia.tune':'stand','dia.ctrl':'stand','dia.elec':'coil','cautery.gen':'stand','cautery.active':'tube','cautery.return':'thin','cautery.foot':'thin',
+'uv.refl':'dome','uv.lamps':'tube','uv.ballast':'stand','uv.fan':'fan','uv.goggles':'goggles','ir.refl':'dome','ir.lamp':'tube','ir.stand':'tube','tens.bat':'tube','tens.elec':'thin'}, ROUND={'laser.medium':1,'laser.bm':1,'laser.om':1};
+let auto=true,on=false,R,scene,cam,group,plane,meshes=[],lines=[],mats=[],ex=0,exOn=false,cut=false,rid,builtSvg=null,th=.7,ph=1.15,rad=18;
+const v3=$('#v3Btn'),cvEl=$('#cv3d'),pts=new Map();
+const clampR=r=>Math.min(35,Math.max(6,r));
+
+function loadThree(cb){
+  if(window.THREE)return cb(true);
+  const s=document.createElement('script');s.src=THREE_SRC;
+  s.onload=()=>cb(true);s.onerror=()=>cb(false);document.head.appendChild(s);
+}
+function place(){cam.position.set(rad*Math.sin(ph)*Math.sin(th),rad*Math.cos(ph),rad*Math.sin(ph)*Math.cos(th));cam.lookAt(0,0,0)}
+function init(){
+  if(R)return;
+  R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.localClippingEnabled=true;
+  cvEl.appendChild(R.domElement);
+  scene=new THREE.Scene();group=new THREE.Group();scene.add(group);
+  cam=new THREE.PerspectiveCamera(40,1.6,.1,200);place();
+  scene.add(new THREE.AmbientLight(0xffffff,.7));
+  const l1=new THREE.DirectionalLight(0xffffff,.8);l1.position.set(5,8,6);scene.add(l1);
+  const l2=new THREE.DirectionalLight(0xffffff,.3);l2.position.set(-6,-3,-4);scene.add(l2);
+  plane=new THREE.Plane(new THREE.Vector3(-1,0,0),0);
+  new ResizeObserver(resize).observe(cvEl);
+}
+function resize(){
+  if(!R)return;const w=cvEl.clientWidth,h=cvEl.clientHeight;if(!w||!h)return;
+  R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+}
+
+/* ===== نماذج واقعية: [نوع, أبعاد..., x,y,z, لون, شفاف?] — الأرضية y=-3 ===== */
+const W=0xeef2f5,G=0xa7b2ba,D=0x2d343a,BL=0x3b78c2,RD=0xc23b32,GN=0x2e8b57,OR=0xe08a2e,SK=0xe8b99a,YL=0xf2c94c,PU=0xa077e6;
+const B=(w,h,d,x,y,z,c,g)=>['b',w,h,d,x,y,z,c,g],C=(r,l,a,x,y,z,c,g)=>['c',r,l,a,x,y,z,c,g],K=(r1,r2,l,a,x,y,z,c)=>['k',r1,r2,l,a,x,y,z,c],
+S=(r,sx,sy,sz,x,y,z,c)=>['s',r,sx,sy,sz,x,y,z,c],T=(R,r,a,x,y,z,c)=>['t',R,r,a,x,y,z,c],H=(ro,ri,l,c)=>['h',ro,ri,l,0,0,0,c];
+const REAL={
+mri:{cage:[B(13,6.4,13,0,.2,0,0x8899aa,1)],mag:[H(3,2.4,4.4,W)],shim:[H(2.4,2.15,4.2,G)],grad:[H(2.15,1.9,4,BL)],rf:[H(1.9,1.72,3.8,OR)],bore:[H(1.72,1.55,3.6,W)],
+ table:[B(1.5,.2,6.5,0,-1.1,1.2,D),B(1.1,1.7,1.4,0,-2.1,4,G)],cool:[B(1.6,2,1.6,5,-2,-2.5,W),C(.3,1,'y',5,-.5,-2.5,G)],
+ pc:[B(2.2,.12,1.2,-5,-1.6,3,G),B(1.3,.85,.08,-5,-.9,2.6,D),B(.6,1.3,.9,-4,-2.3,3,G)]},
+us:{_:[B(3.4,.25,2.6,-1.5,-2.9,0,D),C(.2,.2,'z',-2.9,-2.95,1.1,D),C(.2,.2,'z',-.1,-2.95,1.1,D),B(.12,3.2,.12,-3,-1.3,1.1,G),B(.12,3.2,.12,0,-1.3,1.1,G),C(.12,1.6,'y',-1.5,1.2,0,G),B(2.8,.1,1,-1.5,.5,1.6,D),B(1.7,1.6,.9,4.2,1.3,0,W),C(.2,.8,'y',4.2,-2.65,0,G)],
+ pulser:[B(2.6,.3,2,-1.5,-2.5,0,GN)],tr:[B(2.6,.3,2,-1.5,-2.05,0,BL)],tgc:[B(2.6,.3,2,-1.5,-1.6,0,OR)],bf:[B(2.6,.3,2,-1.5,-1.15,0,PU)],sc:[B(2.6,.3,2,-1.5,-.7,0,YL)],dop:[B(2.6,.3,2,-1.5,-.25,0,RD)],
+ disp:[B(3.2,2,.15,-1.5,3,0,D),B(3,1.8,.02,-1.5,3,.09,0x1b4f72)],
+ lens:[B(1.5,.25,.7,4.2,-.7,0,BL)],match:[B(1.5,.2,.7,4.2,-.45,0,YL)],pzt:Array.from({length:8},(_,i)=>B(.14,.3,.6,3.55+i*.2,-.2,0,OR)),backing:[B(1.5,.6,.7,4.2,.25,0,G)],
+ cable:[C(.09,2.2,'y',4.2,3.2,0,D),C(.09,5.7,'x',1.35,4.3,0,D)],tissue:[B(3,1.35,2.5,4.2,-1.5,0,SK)]},
+laser:{_:[B(7,.2,3.6,0,-.7,0,D),B(.3,2.2,3.2,-3.5,-1.85,0,G),B(.3,2.2,3.2,3.5,-1.85,0,G)],
+ bm:[C(.9,.12,'x',-2.4,0,0,0xd0d8de)],medium:[C(.35,4,'x',0,0,0,RD)],om:[C(.9,.1,'x',2.4,0,0,0xaed6f1)],pump:[C(.12,4,'x',0,0,.75,YL),C(.12,4,'x',0,0,-.75,YL)],
+ delivery:[C(.06,3.6,'x',4.3,0,0,D),C(.15,1.2,'x',6.7,0,0,W),K(.15,.04,.6,'x',7.6,0,0,G)],aim:[C(.18,.6,'x',2.4,1.3,0,RD)],
+ power:[B(3,1.6,2,-2.5,-2.2,-2,W)],cool:[B(1.8,1.6,1.8,1.5,-2.2,-2,BL),C(.08,1.5,'y',0,-1.5,-2,BL)]},
+dia:{_:[B(3,3.6,2.2,-3.5,-1.2,0,G,1),C(.1,4,'x',0,1.8,0,G),C(.1,1.2,'y',2,1.2,0,G),B(5,.2,2.2,2,-1.7,0,W),B(.3,1.2,2,2,-2.4,0,G)],
+ osc:[B(2.6,.5,1.8,-3.5,-2.3,0,GN)],amp:[B(2.6,.5,1.8,-3.5,-1.6,0,OR)],tune:[B(2.6,.5,1.8,-3.5,-.9,0,BL),C(.25,.2,'z',-3.5,-.9,1,D)],
+ ctrl:[B(2.6,.4,1.8,-3.5,.8,0,W),C(.2,.25,'y',-4.1,1.1,0,D),C(.2,.25,'y',-2.9,1.1,0,D)],elec:[C(1.2,.5,'y',2,.3,0,0xcfd8dc,1),T(.8,.08,'y',2,.2,0,OR),T(.8,.08,'y',2,.4,0,OR)],pt:[C(.7,3.2,'x',2,-.9,0,SK)]},
+cautery:{gen:[B(3,2.4,2,-4,-1.8,0,W),B(2.4,.6,.1,-4,-1.2,1.05,D)],rem:[B(.9,.5,.1,-4,-2.2,1.05,RD)],foot:[B(1.4,.3,1.2,-1.5,-2.85,2.4,D),B(1,.1,.8,-1.5,-2.65,2.6,YL)],
+ return:[B(3.6,.08,2.6,2.5,-2.1,0,G)],tis:[B(3,1.05,2.2,2.5,-1.5,0,SK)],active:[C(.14,2.2,'y',2.5,.5,0,W),K(.14,.02,.5,'y',2.5,-.85,0,D),C(.05,6.5,'x',-.75,1.6,0,D)]},
+uv:{_:[B(.4,1,.4,0,-2.55,0,G)],refl:[B(3.2,5,.4,0,0,-.6,0xdfe3e6)],lamps:[-1.25,-.75,-.25,.25,.75,1.25].map(x=>C(.1,4.2,'y',x,0,-.1,PU)),ballast:[B(3.2,.9,.9,0,-2.6,-.2,D)],
+ fan:[T(.4,.06,'z',-.9,2.2,.2,D),C(.1,.2,'z',-.9,2.2,.2,G)],timer:[B(.9,.5,.1,.9,-2.6,.3,YL)],skin:[B(1.6,3.2,.7,0,-1.2,3,SK),S(.45,1,1,1,0,.9,3,SK)],goggles:[C(.18,.3,'z',-.22,.95,3.4,D),C(.18,.3,'z',.22,.95,3.4,D)]},
+ir:{_:[C(1.3,.2,'y',0,-2.9,0,D)],stand:[C(.1,5,'y',0,-.3,0,G)],refl:[K(1.6,.5,1.4,'z',0,2.6,.7,W)],lamp:[S(.35,1,1,1.4,0,2.6,.5,RD)],timer:[B(.8,.5,.2,0,-.6,.2,YL)],pt:[B(2.2,3,.8,0,-1.4,4.6,SK)]},
+tens:{_:[B(2.2,3.6,.9,-3.5,0,0,G,1),C(.9,5,'x',2.2,-.9,0,SK,1)],bat:[B(1.5,.8,.4,-3.5,1.1,0,GN)],osc:[B(1.5,.5,.15,-3.5,.3,0,OR)],out:[B(1.5,.5,.15,-3.5,-.4,0,BL)],
+ ctrl:[B(1.5,.5,.1,-3.5,-1.2,.4,D),C(.2,.15,'z',-3.9,-1.2,.5,W),C(.2,.15,'z',-3.1,-1.2,.5,W)],elec:[B(1.2,.06,.9,1.2,.03,0,BL),B(1.2,.06,.9,3.2,.03,0,BL),C(.03,3.6,'x',-.6,.5,.3,D)],nerve:[C(.08,5,'x',2.2,-.45,0,YL)]}};
+function orient(g,a){if(a==='x')g.rotateZ(Math.PI/2);else if(a==='z')g.rotateX(Math.PI/2);return g}
+function mk(a){
+  const t=a[0];let g,r;
+  if(t==='b'){g=new THREE.BoxGeometry(a[1],a[2],a[3]);r=a.slice(4)}
+  else if(t==='c'){g=orient(new THREE.CylinderGeometry(a[1],a[1],a[2],24),a[3]);r=a.slice(4)}
+  else if(t==='k'){g=orient(new THREE.CylinderGeometry(a[1],a[2],a[3],24,1,true),a[4]);r=a.slice(5)}
+  else if(t==='s'){g=new THREE.SphereGeometry(a[1],24,16);g.scale(a[2],a[3],a[4]);r=a.slice(5)}
+  else if(t==='t'){g=new THREE.TorusGeometry(a[1],a[2],10,32);if(a[3]==='y')g.rotateX(Math.PI/2);r=a.slice(4)}
+  else{const sh=new THREE.Shape();sh.absarc(0,0,a[1],0,6.2832,false);const h=new THREE.Path();h.absarc(0,0,a[2],0,6.2832,true);sh.holes.push(h);
+    g=new THREE.ExtrudeGeometry(sh,{depth:a[3],bevelEnabled:false,curveSegments:48});g.translate(0,0,-a[3]/2);r=a.slice(4)}
+  return{g,pos:r.slice(0,3),col:r[3],gh:!!r[4]};
+}
+function addMesh(it,id,c,dash,off,reg){
+  const mat=new THREE.MeshStandardMaterial({color:it.col,roughness:.5,metalness:.15,side:THREE.DoubleSide,transparent:it.gh,opacity:it.gh?.12:1,depthWrite:!it.gh});
+  const m=new THREE.Mesh(it.g,mat);m.position.set(...it.pos);
+  const e=new THREE.LineSegments(new THREE.EdgesGeometry(it.g,30),new THREE.LineBasicMaterial({color:0x56606a}));
+  m.add(e);mats.push(mat,e.material);group.add(m);
+  if(reg){m.userData={id,c,dash:dash||it.gh,col:it.col,base:m.position.clone(),off};meshes.push(m)}
+}
+function realPart(p,i,n){
+  const its=(REAL[cur][p.id]||[]).map(mk);if(!its.length)return;
+  const cx=its.reduce((a,t)=>a+t.pos[0],0)/its.length,cy=its.reduce((a,t)=>a+t.pos[1],0)/its.length,cz=its.reduce((a,t)=>a+t.pos[2],0)/its.length;
+  const dash=p.cls==='dash',off=dash?new THREE.Vector3():new THREE.Vector3(cx*.45,cy*.3,cz*.35+(i-(n-1)/2)*.25);
+  its.forEach(it=>addMesh(it,p.id,p.c,dash,off,true));
+}
+function addDecor(){(REAL[cur]._||[]).map(mk).forEach(it=>addMesh(it,null,0,true,null,false))}
+function pieces(p,key){   /* يرجع مجسمات الجزء: [هندسة, dx, dy, dz] */
+  const w=p.w/U,h=p.h/U,t=TYPE[key],B=(x,y,z)=>new THREE.BoxGeometry(x,y,z),dp=p.cls==='dash'?Math.max(w,h):(DEPTH[key]||Math.min(1.6,Math.max(.6,Math.min(w,h)*1.1)));
+  if(ROUND[key]){const g=new THREE.CylinderGeometry(h/2,h/2,w,32);g.rotateZ(Math.PI/2);return[[g,0,0,0]]}
+  if(t==='tube'){const r=Math.min(w,h)/2,g=new THREE.CylinderGeometry(r,r,Math.max(w,h),24);if(w>=h)g.rotateZ(Math.PI/2);return[[g,0,0,0]]}
+  if(t==='thin')return[[B(w,h,.12),0,0,0]];
+  if(t==='dome'){const g=new THREE.SphereGeometry(w/2,24,16);g.scale(1,h/w,.7);return[[g,0,0,0]]}
+  if(t==='coil')return[-.35,0,.35].map(z=>[new THREE.TorusGeometry(Math.min(w,h)*.4,.1,10,32),0,0,z]);
+  if(t==='array')return Array.from({length:8},(_,i)=>[B(w/10,h,1.4),(i-3.5)*w/8,0,0]);
+  if(t==='goggles')return[-1,1].map(k=>{const g=new THREE.CylinderGeometry(h*.4,h*.4,.3,24);g.rotateX(Math.PI/2);return[g,k*w*.25,0,0]});
+  if(t==='fan'){const r=Math.min(w,h)/2,c=new THREE.CylinderGeometry(.12,.12,.25,16);c.rotateX(Math.PI/2);return[[new THREE.TorusGeometry(r*.95,.07,8,32),0,0,0],[c,0,0,0],[B(2*r,.1,.05),0,0,0],[B(.1,2*r,.05),0,0,0]]}
+  if(t==='stand'){const rel=-4.7+(p.y+p.h/2-190)/U,H=-h/2-rel,a=[[B(w,h,dp),0,0,0]];if(H>.1)a.push([B(.35,H,.35),0,(rel-h/2)/2,0]);return a}
+  return[[B(w,h,dp),0,0,0]];
+}
+function build3d(){
+  while(group.children.length){const o=group.children[0];group.remove(o);o.traverse(c=>{c.geometry&&c.geometry.dispose();c.material&&c.material.dispose()})}
+  meshes=[];lines=[];mats=[];
+  const gr=new THREE.GridHelper(24,24,0x888888,0xbbbbbb);gr.position.y=REAL[cur]?-3:-4.75;gr.material.transparent=true;gr.material.opacity=.4;group.add(gr);
+  const d=DEV[cur],P=d.parts,circ=P.filter(p=>p.cx!==undefined).sort((a,b)=>b.r-a.r);
+  P.forEach((p,i)=>{
+    if(REAL[cur]){realPart(p,i,P.length);return}
+    const key=cur+'.'+p.id,dash=p.cls==='dash';let items,x,y;
+    if(p.cx!==undefined){                       /* حلقات (MRI): أسطوانات مجوّفة متداخلة */
+      const k=circ.indexOf(p),L=5-.4*k,ro=p.r/U,ri=(circ[k+1]?circ[k+1].r:p.r*.8)/U;
+      const s=new THREE.Shape();s.absarc(0,0,ro,0,6.2832,false);
+      const h=new THREE.Path();h.absarc(0,0,ri,0,6.2832,true);s.holes.push(h);
+      const g=new THREE.ExtrudeGeometry(s,{depth:L,bevelEnabled:false,curveSegments:48});g.translate(0,0,-L/2);
+      items=[[g,0,0,0]];x=p.cx;y=p.cy;
+    }else{x=p.x+p.w/2;y=p.y+p.h/2;items=pieces(p,key)}
+    const base=new THREE.Vector3((x-300)/U,-(y-190)/U,0);
+    const off=dash?new THREE.Vector3():new THREE.Vector3(base.x*.5,base.y*.5,(i-(P.length-1)/2)*.9);
+    items.forEach(([geo,dx,dy,dz])=>{
+      const mat=new THREE.MeshStandardMaterial({color:0xcccccc,roughness:.55,metalness:.1,side:THREE.DoubleSide,transparent:dash,opacity:dash?.07:1,depthWrite:!dash});
+      const m=new THREE.Mesh(geo,mat);m.position.set(base.x+dx,base.y+dy,dz);
+      m.userData={id:p.id,c:p.c,dash,base:m.position.clone(),off};
+      const e=new THREE.LineSegments(new THREE.EdgesGeometry(geo,30),new THREE.LineBasicMaterial({color:0x56606a}));
+      m.add(e);mats.push(mat,e.material);group.add(m);meshes.push(m);
+    });
+  });
+  if(REAL[cur])addDecor();
+  (REAL[cur]?[]:(d.links||[])).forEach(l=>{
+    const ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints(l.map(q=>new THREE.Vector3((q[0]-300)/U,-(q[1]-190)/U,0))),new THREE.LineBasicMaterial({color:0xc9460f}));
+    group.add(ln);lines.push(ln);mats.push(ln.material);
+  });
+  builtSvg=$('#svg');applyCut();sync();
+}
+function applyCut(){mats.forEach(m=>{m.clippingPlanes=cut?[plane]:null;m.needsUpdate=true})}
+function sync(){   /* يلوّن حسب حالة العناصر في الـSVG: محدد / صح / خطأ */
+  const sp=document.querySelector('.part.sel'),any=!!sp,lb=$('#lab3d');if(lb)lb.textContent=sp?DEV[cur].parts.find(p=>p.id===sp.dataset.id).n:'';
+  const cs=getComputedStyle(document.documentElement),C=k=>new THREE.Color(cs.getPropertyValue(k).trim());
+  meshes.forEach(m=>{
+    const g=document.querySelector('.part[data-id="'+m.userData.id+'"]');
+    const st=g&&(g.classList.contains('bad')?'--bad':g.classList.contains('ok')?'--ok':g.classList.contains('sel')?'--accent':null);
+    m.material.color.set(m.userData.col!=null?m.userData.col:C('--c'+m.userData.c));
+    m.material.emissive.copy(st?C(st):new THREE.Color(0));
+    m.material.emissiveIntensity=st?.6:0;
+    if(!m.userData.dash){   /* تعتيم باقي الأجزاء لما يكون في جزء محدد */
+      const dim=any&&!(g&&g.classList.contains('sel'));
+      if(m.material.transparent!==dim){m.material.transparent=dim;m.material.needsUpdate=true}
+      m.material.opacity=dim?.25:1;m.material.depthWrite=!dim;
+    }
+  });
+}
+function loop(){
+  if(!on)return;rid=requestAnimationFrame(loop);
+  if(auto&&!pts.size){th+=.004;place()}
+  ex+=((exOn?1:0)-ex)*.12;
+  meshes.forEach(m=>m.position.copy(m.userData.base).addScaledVector(m.userData.off,ex));
+  lines.forEach(l=>l.visible=ex<.05);
+  R.render(scene,cam);
+}
+/* picking + camera */
+let raycaster,mouse;
+function pick(e){
+  raycaster=raycaster||new THREE.Raycaster();mouse=mouse||new THREE.Vector2();
+  const r=R.domElement.getBoundingClientRect();
+  mouse.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+  raycaster.setFromCamera(mouse,cam);
+  const h=raycaster.intersectObjects(meshes,false);
+  return (h.find(i=>!i.object.userData.dash)||h[0]||{}).object;
+}
+function hover(e){
+  const t=$('#tip3d'),o=!quiz&&pick(e);
+  if(!o){t.hidden=true;return}
+  const b=$('#stage3d').getBoundingClientRect();
+  t.textContent=DEV[cur].parts.find(p=>p.id===o.userData.id).n;
+  t.style.left=(e.clientX-b.left+12)+'px';t.style.top=(e.clientY-b.top+12)+'px';t.hidden=false;
+}
+const pinch=()=>{const a=[...pts.values()];return a.length<2?0:Math.hypot(a[0].clientX-a[1].clientX,a[0].clientY-a[1].clientY)};
+let moved=0,pd=0;
+cvEl.addEventListener('pointerdown',e=>{auto=false;cvEl.setPointerCapture(e.pointerId);pts.set(e.pointerId,e);moved=0;pd=pinch()});
+cvEl.addEventListener('pointermove',e=>{
+  const prev=pts.get(e.pointerId);
+  if(!prev){if(on)hover(e);return}
+  if(pts.size===1){const dx=e.clientX-prev.clientX,dy=e.clientY-prev.clientY;moved+=Math.abs(dx)+Math.abs(dy);th-=dx*.008;ph=Math.min(3,Math.max(.15,ph-dy*.008));place()}
+  pts.set(e.pointerId,e);
+  if(pts.size===2){const nd=pinch();if(pd&&nd)rad=clampR(rad*pd/nd);pd=nd;moved=99;place()}
+});
+const up=e=>{
+  if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);
+  if(moved<6&&e.type==='pointerup'){
+    const o=pick(e);const g=o&&document.querySelector('.part[data-id="'+o.userData.id+'"]');
+    if(g)g.dispatchEvent(new MouseEvent('click',{bubbles:true}));   /* نفس منطق الرسم 2D: شرح، اختبار الأجزاء، تتبّع المسار */
+  }
+};
+cvEl.addEventListener('pointerup',up);cvEl.addEventListener('pointercancel',up);
+cvEl.addEventListener('pointerleave',()=>{$('#tip3d').hidden=true});
+cvEl.addEventListener('wheel',e=>{e.preventDefault();rad=clampR(rad*Math.exp(e.deltaY*.001));place()},{passive:false});
+
+/* buttons */
+$('#exBtn').onclick=e=>{exOn=!exOn;e.currentTarget.setAttribute('aria-pressed',exOn)};
+$('#cutBtn').onclick=e=>{cut=!cut;e.currentTarget.setAttribute('aria-pressed',cut);applyCut()};
+$('#rstBtn').onclick=()=>{auto=true;th=.7;ph=1.15;rad=18;place()};
+function set3d(v){
+  on=v;v3.setAttribute('aria-pressed',v);v3.textContent=v?'المخطط 2D':'عرض 3D';
+  $('#stage').hidden=v;$('#stage3d').hidden=!v;
+  if(v){build3d();resize();loop()}else cancelAnimationFrame(rid);
+}
+v3.onclick=()=>{
+  if(on){set3d(false);return}
+  v3.disabled=true;$('#stage').hidden=true;$('#stage3d').hidden=false;cvEl.insertAdjacentHTML('afterbegin','<p class="hint" id="ld3d" style="padding:24px;text-align:center">جارٍ تحميل المجسم ثلاثي الأبعاد…</p>');
+  loadThree(ok=>{
+    v3.disabled=false;const ld=$('#ld3d');ld&&ld.remove();
+    if(!ok){$('#stage').hidden=false;$('#stage3d').hidden=true;$('#info').insertAdjacentHTML('afterbegin','<p class="note"><b>تنبيه:</b>تعذّر تحميل مكتبة Three.js. تأكد من الاتصال أو ضع ملف three.min.js بجوار index.html.</p>');return}
+    init();set3d(true);
+  });
+};
+/* لما يتغير الجهاز (build يعيد رسم #stage) أو تتغير حالة التحديد */
+new MutationObserver(()=>{if(on)($('#svg')!==builtSvg?build3d():sync())})
+  .observe($('#stage'),{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+})();
+</script>
+<script>
+/* ===================== المستشفى (الشاشة الرئيسية، مضافة) ===================== */
+(()=>{
+const WINGS=[['قسم الأشعة التشخيصية','Radiology',1,['mri','us']],['قسم الجراحة والجلدية','Surgery & Dermatology',3,['cautery','laser','uv']],['قسم العلاج الطبيعي','Physiotherapy',2,['dia','tens','ir']]];
+function hospital(q){
+  q=(q||'').trim().toLowerCase();
+  const h=WINGS.map((w,wi)=>{
+    const rooms=w[3].filter(k=>!q||(DEV[k].name+' '+DEV[k].en+' '+DEV[k].tag).toLowerCase().includes(q)).map(k=>{
+      const d=DEV[k],no=(wi+1)*100+w[3].indexOf(k)+1;
+      return `<button class="room" data-room="${k}" style="--wc:var(--c${w[2]})"><span class="door"><span>غرفة ${no}</span><span>${d.lvl}</span></span><span class="rb"><b>${d.name}</b><span class="en hint">${d.en}</span><span class="hint">${d.tag}</span><span class="meta"><span>${d.parts.length} جزء</span><span>${d.mcq.length} أسئلة</span></span><span class="enter">ادخل الغرفة ←</span></span></button>`;
+    }).join('');
+    return rooms?`<section class="wing" style="--wc:var(--c${w[2]})"><div class="wing-h">${w[0]}<small class="en">${w[1]}</small></div><div class="rooms">${rooms}</div></section>`:'';
+  }).join('');
+  $('#wings').innerHTML=h||'<p class="hint">لا توجد غرفة مطابقة للبحث.</p>';
+}
+function enter(id){
+  $('#hosp').hidden=true;$('#labView').hidden=false;load(id);scrollTo(0,0);
+  if(!window.__v3auto){window.__v3auto=1;$('#v3Btn').click()}   /* أول دخول: حمّل 3D */
+}
+$('#wings').addEventListener('click',e=>{const r=e.target.closest('.room');if(r)enter(r.dataset.room)});
+$('#hs').addEventListener('input',e=>hospital(e.target.value));
+$('#backBtn').onclick=()=>{modesOff();$('#labView').hidden=true;$('#hosp').hidden=false;scrollTo(0,0)};
+hospital();
+})();
+</script>
+</body>
+</html>
